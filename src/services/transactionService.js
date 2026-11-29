@@ -30,6 +30,7 @@ export function normalizeTransaction(raw) {
     supplierTpin: raw.supplierTpin ?? raw.supplier_tpin ?? null,
     source: raw.source ?? raw.original_text ?? null,
     sourceText: raw.sourceText ?? raw.source_text ?? raw.source ?? raw.original_text ?? null,
+    receiptData: raw.receiptData ?? raw.receipt_data ?? null,
     explanation: raw.explanation ?? raw.rationale ?? null,
     classificationNeedsReview: Boolean(raw.classificationNeedsReview || /classification pending:/i.test(raw.taxReason ?? raw.tax_reason ?? '')),
     taxable: raw.taxable ?? null, // 'taxable' | 'not_taxable' | 'unsure' | null (not classified)
@@ -61,7 +62,7 @@ const liveLedger = {
     const rows = await resolve(supabase.from('business_entries').select('*').eq('user_id', businessId).order('transaction_date', { ascending: false }).limit(2000));
     return rows.map((row) => normalizeTransaction({ ...row, date: row.transaction_date, business_id: row.user_id }));
   },
-  async submitEntry({ businessId, text, sourceType = 'text', sourceDate }) {
+  async submitEntry({ businessId, text, sourceType = 'text', sourceDate, receiptData }) {
     const parsed = extractTransactions(String(text));
     if (!parsed.transactions.length) throw new Error('No amount found. Include a Kwacha amount, for example “sold tomatoes K120”.');
     const groupId = crypto.randomUUID();
@@ -69,6 +70,7 @@ const liveLedger = {
       user_id: businessId, entry_group_id: groupId, type: item.type, entry_kind: item.entryKind || (item.type === 'income' ? 'sale' : 'expense'),
       category: item.category, description: item.description, amount: item.amount, transaction_date: sourceDate || item.date,
       status: 'pending', confidence: item.confidence, source_type: sourceType, source_text: String(text).slice(0, 4000), payment_status: item.paymentStatus || 'cash',
+      receipt_data: sourceType === 'receipt' ? receiptData ?? null : null,
       taxable: item.taxable ?? null, tax_reason: item.taxReason ?? null,
     }));
     const saved = await resolve(supabase.from('business_entries').insert(rows).select('*'));
@@ -94,8 +96,8 @@ export const transactionService = {
   },
 
   /** Submit a free-text business entry; resolves with extracted, still-pending transactions. */
-  async submitEntry({ businessId, text, sourceType = 'text', sourceDate }) {
-    const res = config.useMockData ? await api.submitEntry({ businessId, text }) : await liveLedger.submitEntry({ businessId, text, sourceType, sourceDate });
+  async submitEntry({ businessId, text, sourceType = 'text', sourceDate, receiptData }) {
+    const res = config.useMockData ? await api.submitEntry({ businessId, text, sourceType, sourceDate, receiptData }) : await liveLedger.submitEntry({ businessId, text, sourceType, sourceDate, receiptData });
     return { entryId: res.entryId ?? res.entry_id, text: res.text ?? text, transactions: (res.transactions || []).map(normalizeTransaction) };
   },
 

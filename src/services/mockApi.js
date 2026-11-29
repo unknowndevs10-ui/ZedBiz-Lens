@@ -81,11 +81,11 @@ export const mockApi = {
     return forBusiness(load(), businessId);
   },
 
-  async submitEntry({ businessId, text }) {
+  async submitEntry({ businessId, text, sourceType = 'text', sourceDate, receiptData }) {
     await wait(700); // pretend something is being processed
     const trimmed = String(text || '').trim();
     if (trimmed.length < 3) throw new Error('Type a few words about what happened in your business.');
-    const { drafts: extracted, message } = createBusinessDrafts({ text: trimmed, sourceType: 'text' });
+    const { drafts: extracted, message } = createBusinessDrafts({ text: trimmed, sourceType });
     if (!extracted.length) throw new Error(message);
     const state = load();
     const entryId = `entry-${Date.now()}`;
@@ -97,6 +97,9 @@ export const mockApi = {
       status: 'pending',
       entryId,
       source: trimmed,
+      sourceType,
+      date: sourceDate || item.date,
+      receiptData: sourceType === 'receipt' ? receiptData ?? null : null,
       synthetic: false,
       createdAt,
     }));

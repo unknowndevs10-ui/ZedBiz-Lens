@@ -82,7 +82,16 @@ export default function EntryBox({ onSubmit, id = 'entry-text', autoFocus = fals
     setBusy(true);
     setError('');
     try {
-      await onSubmit(text, { sourceType: receiptResult ? 'receipt' : 'text', sourceDate: receiptResult?.date || undefined });
+      const receiptData = receiptResult ? {
+        merchant: receiptResult.merchant,
+        date: receiptResult.date,
+        totalAmount: receiptResult.totalAmount,
+        currency: receiptResult.currency,
+        items: receiptResult.items,
+        uncertainFields: receiptResult.uncertainFields,
+        confidence: receiptResult.confidence,
+      } : undefined;
+      await onSubmit(text, { sourceType: receiptResult ? 'receipt' : 'text', sourceDate: receiptResult?.date || undefined, receiptData });
       setText('');
       setReceipt(null);
       setReceiptPreview('');

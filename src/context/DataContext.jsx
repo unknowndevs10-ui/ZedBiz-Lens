@@ -79,8 +79,8 @@ export function DataProvider({ children }) {
   const replaceOne = useCallback((tx) => setTransactions((list) => list.map((t) => (t.id === tx.id ? tx : t))), []);
 
   const submitEntry = useCallback(
-    async (text, { sourceType = 'text', sourceDate } = {}) => {
-      const result = await transactionService.submitEntry({ businessId, text, sourceType, sourceDate });
+    async (text, { sourceType = 'text', sourceDate, receiptData } = {}) => {
+      const result = await transactionService.submitEntry({ businessId, text, sourceType, sourceDate, receiptData });
       setTransactions((list) => [...result.transactions, ...list]);
       return result;
     },

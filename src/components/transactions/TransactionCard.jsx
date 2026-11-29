@@ -4,6 +4,7 @@ import Badge from '../common/Badge';
 import Button from '../common/Button';
 import ConfidenceMeter from './ConfidenceMeter';
 import TaxLabel from './TaxLabel';
+import ReceiptSummary from './ReceiptSummary';
 import { formatDate, formatKwacha } from '../../utils/format';
 
 /** One extracted line awaiting a decision. */
@@ -33,6 +34,7 @@ export default function TransactionCard({ transaction, onConfirm, onEdit, onReje
         </p>
       </div>
       <p className="mt-3 text-[15px] font-semibold">{transaction.description}</p>
+      <ReceiptSummary receiptData={transaction.receiptData} />
       {transaction.explanation && <details className="mt-2 text-xs text-ink-muted"><summary className="cursor-pointer font-semibold text-brand-700">Why this draft?</summary><p className="mt-1 leading-5">{transaction.explanation}</p></details>}
       {transaction.classificationNeedsReview && <p className="mt-2 rounded border border-accent/30 bg-accent-50 px-2 py-1.5 text-xs text-accent-800">Choose Income or Expense in Edit before confirming this amount.</p>}
       {transaction.entryKind === 'customer_credit' && <p className="mt-2 rounded border border-accent/30 bg-accent-50 px-2 py-1.5 text-xs text-accent-800">Customer credit · confirm when this is a sale recorded on account.</p>}
