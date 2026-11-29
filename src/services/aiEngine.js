@@ -34,7 +34,7 @@ export function getAITransparency() {
     trainedModelConnected: false,
     financialMath: 'deterministic-tax-rules',
     humanApprovalRequired: true,
-    unsupportedModules: ['receipt vision / Donut', 'locally validated ZMW XGBoost forecasts', 'live Zamtel and ZRA APIs'],
+    unsupportedModules: ['Donut-based receipt parsing and Smart Invoice verification', 'locally validated ZMW XGBoost forecasts', 'live Zamtel and ZRA APIs'],
   };
 }
 

@@ -168,7 +168,7 @@ export default function EntryBox({ onSubmit, id = 'entry-text', autoFocus = fals
       </div>
       {allowReceiptCapture && <div className="mt-4 rounded-lg border border-line bg-surface/70 p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><p className="text-sm font-bold">Capture a supplier receipt</p><p className="mt-0.5 text-xs text-ink-muted">AI reads a photo into an editable purchase draft. It never confirms the record. Up to 5 scans per account daily; a demo-wide daily limit also applies.</p></div>
+          <div><p className="text-sm font-bold">Capture a supplier receipt</p><p className="mt-0.5 text-xs text-ink-muted">Gemini reads a photo into an editable purchase draft. It never confirms the record. Five shared Gemini requests per account daily; a demo-wide limit also applies.</p></div>
           <button type="button" className="inline-flex h-10 items-center gap-2 rounded-md border border-line bg-white px-3 text-xs font-bold text-brand-700 focus-ring hover:bg-brand-50 disabled:opacity-50" onClick={() => receiptInput.current?.click()} disabled={receiptBusy}>
             <Camera className="h-4 w-4" aria-hidden="true" />{receipt ? 'Choose another photo' : 'Take photo / upload'}
           </button>

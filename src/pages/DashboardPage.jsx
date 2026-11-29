@@ -9,6 +9,7 @@ import Notification from '../components/common/Notification';
 import StatCard from '../components/dashboard/StatCard';
 import PerformanceSummary from '../components/dashboard/PerformanceSummary';
 import RecentTransactions from '../components/dashboard/RecentTransactions';
+import BusinessManager from '../components/dashboard/BusinessManager';
 import RevenueExpenseChart from '../components/charts/RevenueExpenseChart';
 import CategoryBreakdown from '../components/charts/CategoryBreakdown';
 import { useData } from '../context/DataContext';
@@ -43,6 +44,10 @@ export default function DashboardPage() {
           Pending entries are not counted yet. <Link to="/app/transactions" className="font-bold text-brand-700 underline">Review them now</Link>.
         </Notification>
       )}
+
+      <section className="mt-6" aria-label="AI business manager">
+        <BusinessManager />
+      </section>
 
       <section className="mt-6" aria-labelledby="signals-title">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2"><div><p className="eyebrow">SYSTEM IN CHECK</p><h2 id="signals-title" className="mt-1 text-lg font-extrabold">Signals from your records</h2></div><span className="text-xs text-ink-muted">Rule-assisted · confirmed data · no automatic changes</span></div>
