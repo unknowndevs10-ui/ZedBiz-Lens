@@ -22,8 +22,9 @@ export function summarize(transactions) {
   let cogs = 0;
   for (const tx of transactions) {
     if (isOwnerWithdrawal(tx)) continue;
-    if (tx.type === 'income') sales += tx.amount;
-    else {
+    if (tx.type === 'income') {
+      sales += tx.amount;
+    } else if (tx.type === 'expense') {
       expenses += tx.amount;
       if (tx.category === COGS_CATEGORY) cogs += tx.amount;
     }
@@ -60,7 +61,7 @@ function buildSeries(transactions, start, end) {
     const bucket = buckets[Math.floor(diffDays(tx.date, start) / size)];
     if (!bucket) continue;
     if (tx.type === 'income') bucket.revenue += tx.amount;
-    else bucket.expenses += tx.amount;
+    else if (tx.type === 'expense') bucket.expenses += tx.amount;
   }
   return buckets.map((b) => ({ ...b, revenue: round2(b.revenue), expenses: round2(b.expenses), net: round2(b.revenue - b.expenses) }));
 }
@@ -93,7 +94,7 @@ export function buildDashboard(confirmed, periodId) {
   for (const tx of current) {
     if (isOwnerWithdrawal(tx)) continue;
     if (tx.type === 'expense') byCategory.set(tx.category, (byCategory.get(tx.category) || 0) + tx.amount);
-    else salesByDay.set(tx.date, (salesByDay.get(tx.date) || 0) + tx.amount);
+    else if (tx.type === 'income') salesByDay.set(tx.date, (salesByDay.get(tx.date) || 0) + tx.amount);
   }
   const expenseBreakdown = [...byCategory.entries()]
     .map(([category, amount]) => ({ category, amount: round2(amount), share: summary.expenses ? (amount / summary.expenses) * 100 : 0 }))
@@ -171,4 +172,5 @@ export function buildTaxPosition(confirmed, profile = null) {
     basis: { ...result.basis, start, end },
   };
 }
+
 
