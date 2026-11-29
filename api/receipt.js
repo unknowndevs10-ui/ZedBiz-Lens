@@ -27,7 +27,7 @@ export default async function handler(req, res) {
 
   const { data: quotaAllowed, error: quotaError } = await auth.rpc('consume_receipt_ai_quota');
   if (quotaError) return res.status(503).json({ error: 'Receipt analysis quota is not configured. Apply the latest Supabase migration first.' });
-  if (!quotaAllowed) return res.status(429).json({ error: 'You have reached today’s receipt analysis limit. Try again tomorrow or enter the receipt manually.' });
+  if (!quotaAllowed) return res.status(429).json({ error: 'Today’s receipt analysis limit has been reached. Try again tomorrow or enter the record manually.' });
 
   const schema = {
     type: 'OBJECT',
