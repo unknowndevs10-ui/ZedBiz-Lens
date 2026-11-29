@@ -12,7 +12,7 @@ import { getQueuedEntryDrafts, isConnectivityFailure, queueEntryDrafts, removeQu
 export function normalizeTransaction(raw) {
   return {
     id: String(raw.id),
-    businessId: raw.businessId ?? raw.business_id ?? null,
+    businessId: raw.businessId ?? raw.business_id ?? raw.user_id ?? null,
     status: raw.status ?? 'pending', // 'pending' | 'confirmed' | 'rejected'
     type: raw.type, // 'income' | 'expense'
     category: raw.category,
