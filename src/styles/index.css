@@ -114,6 +114,19 @@
   .startup-loader i:nth-child(3) { animation-delay: .3s; }
   @keyframes startup-dots { 50% { opacity: .28; transform: translateY(-3px); } }
   @keyframes startup-breathe { 50% { box-shadow: 0 0 32px rgb(31 111 107 / .13); transform: scale(1.03); } }
+  .business-photo { contain: layout paint; }
+  .business-photo img { transition: transform .8s cubic-bezier(.2,.7,.2,1), filter .8s ease; }
+  .business-photo:hover img { transform: scale(1.035); }
+  .reveal-on-scroll { opacity: 0; transform: translateY(16px); transition: opacity .65s ease, transform .65s cubic-bezier(.2,.7,.2,1); }
+  .reveal-on-scroll.is-visible { opacity: 1; transform: translateY(0); }
+  .reveal-on-scroll.is-visible .business-photo img { filter: saturate(1.04) brightness(1.02); }
+  .photo-float { animation: photo-float 6.5s ease-in-out infinite; }
+  .photo-float-late { animation-delay: -2.7s; }
+  .photo-float-slow { animation: photo-float 7.5s ease-in-out -1.2s infinite; }
+  @keyframes photo-float { 50% { transform: translateY(-8px); } }
+  :root[data-motion='reduced'] .photo-float,
+  :root[data-motion='reduced'] .photo-float-slow { animation: none; }
+  :root[data-motion='reduced'] .reveal-on-scroll { opacity: 1; transform: none; transition: none; }
   .focus-ring { @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface; }
   .field {
     @apply block w-full rounded-md border border-line bg-white px-3 text-[15px] text-ink shadow-card placeholder:text-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:bg-surface;
@@ -191,3 +204,4 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+

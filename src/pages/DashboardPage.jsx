@@ -10,6 +10,7 @@ import StatCard from '../components/dashboard/StatCard';
 import PerformanceSummary from '../components/dashboard/PerformanceSummary';
 import RecentTransactions from '../components/dashboard/RecentTransactions';
 import BusinessManager from '../components/dashboard/BusinessManager';
+import BusinessPhoto, { businessPhotoFor } from '../components/common/BusinessPhoto';
 import RevenueExpenseChart from '../components/charts/RevenueExpenseChart';
 import CategoryBreakdown from '../components/charts/CategoryBreakdown';
 import { useData } from '../context/DataContext';
@@ -28,15 +29,14 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">{business?.name || 'Dashboard'}</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            {business ? `${business.kind} · ` : ''}
-            {data ? `${formatDate(data.period.start)} to ${formatDate(data.period.end)}` : 'Business overview'}
-          </p>
+      <header className="relative isolate flex min-h-48 flex-wrap items-end justify-between gap-4 overflow-hidden rounded-2xl border border-line px-5 py-5 shadow-card sm:min-h-56 sm:px-7 sm:py-7">
+        <div className="absolute inset-0 -z-10"><BusinessPhoto type={businessPhotoFor(business?.profile || {})} className="h-full w-full" shade loading="eager" alt="Representative small business photography" /></div>
+        <div className="max-w-2xl text-white drop-shadow-sm">
+          <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-white/85">YOUR BUSINESS WORKSPACE</p>
+          <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Welcome to {business?.name || 'your business'}</h1>
+          <p className="mt-1.5 text-sm text-white/90">{business ? `${business.kind} · ` : ''}{data ? `${formatDate(data.period.start)} to ${formatDate(data.period.end)}` : 'Your business, made easier to understand.'}</p>
         </div>
-        <PeriodFilter value={period} onChange={setPeriod} />
+        <div className="rounded-xl border border-white/60 bg-white/95 p-1.5 shadow-card backdrop-blur"><PeriodFilter value={period} onChange={setPeriod} /></div>
       </header>
 
       {pendingCount > 0 && (
@@ -94,3 +94,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+

@@ -58,6 +58,12 @@ When those values are absent, the app starts in clearly labelled synthetic demo 
 | `/app/reports` | Financial and tax report previews and PDF downloads |
 | `/app/account` | Account email, saved business profile, verification status, and profile editing |
 
+## Visual assets
+
+- Market photography: [Unsplash market collection](https://unsplash.com/s/photos/nigerian-market), served as a resized image from the Unsplash CDN.
+- Neighborhood shop photography: [Unsplash shop photo](https://unsplash.com/photos/a-woman-sitting-at-a-counter-in-a-store-EOkN2pRjFsg), served as a resized image from the Unsplash CDN.
+- Photos are representative imagery, not ZedBiz customers or evidence of a Zambian deployment. Cards load images lazily and fall back to a local branded surface when unavailable. See the [Unsplash License](https://unsplash.com/license).
+
 ## Calculation boundaries
 
 The calculator reads confirmed entries only. It separates stock costs from operating expenses, excludes owner personal withdrawals from deductible costs, annualizes the selected record window, shows both requested Turnover Tax scenarios, tracks VAT threshold progress, and estimates VAT only when marked registered or the configured threshold is reached. Supplier input VAT requires a confirmed purchase flagged with a Smart Invoice status, reference, and supplier TPIN. Individual bands, company rates, and the minimum alternative tax floor are read from `tax_rules.json`.

@@ -3,6 +3,8 @@ import { Building2, CheckCircle2, CircleHelp, Mail, MapPin, Pencil, Settings2, S
 import Badge from '../components/common/Badge';
 import Button from '../components/common/Button';
 import Card, { CardHeader } from '../components/common/Card';
+import BusinessPhoto, { businessPhotoFor } from '../components/common/BusinessPhoto';
+import RevealOnScroll from '../components/common/RevealOnScroll';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { useToast } from '../context/ToastContext';
@@ -50,6 +52,11 @@ export default function AccountPage() {
 
       <Card>
         <CardHeader title="Business profile" description="The information used to tailor your records and tax-readiness view." action={<Badge tone={saved.businessVerification === 'verified' ? 'success' : 'amber'}>{saved.businessVerification === 'verified' ? 'Verified' : 'Verification not connected'}</Badge>} />
+        <RevealOnScroll className="mx-5 mt-3">
+          <BusinessPhoto type={businessPhotoFor(saved)} className="h-36 rounded-lg sm:h-44" alt={`Representative photography for a business like ${saved.businessName || business?.name || 'yours'}`}>
+            <span className="absolute bottom-3 left-3 rounded-full border border-white/70 bg-white/90 px-2.5 py-1 text-[10px] font-bold text-ink">Representative business setting</span>
+          </BusinessPhoto>
+        </RevealOnScroll>
         <div className="grid gap-0 px-5 pb-5 pt-3 sm:grid-cols-2 sm:gap-x-8">
           <Detail icon={Building2} label="Business name" value={saved.businessName || business?.name} />
           <Detail icon={Building2} label="Business type" value={display(saved.businessType || business?.kind)} />
@@ -82,3 +89,4 @@ export default function AccountPage() {
 function Detail({ icon: Icon, label, value }) {
   return <div className="flex min-w-0 gap-3 border-b border-line py-4"><Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" /><div className="min-w-0"><p className="text-xs font-medium text-ink-muted">{label}</p><p className="mt-1 break-words text-sm font-semibold text-ink">{value || 'Not provided'}</p></div></div>;
 }
+

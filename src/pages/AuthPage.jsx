@@ -11,7 +11,11 @@ export default function AuthPage() {
   const { configured, user, profile, profileLoading, signIn, signUp, signInWithGoogle, requestPasswordReset, updatePassword } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [mode, setMode] = useState(new URLSearchParams(location.search).get('reset') === '1' ? 'new-password' : 'signin');
+  const [mode, setMode] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('reset') === '1') return 'new-password';
+    return params.get('mode') === 'signup' ? 'signup' : 'signin';
+  });
   const [values, setValues] = useState({ fullName: '', email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -124,3 +128,4 @@ function AuthLoading() {
 function GoogleMark() {
   return <span aria-hidden="true" className="google-mark">G</span>;
 }
+

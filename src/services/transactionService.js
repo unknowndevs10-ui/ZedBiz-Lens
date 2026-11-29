@@ -76,14 +76,18 @@ const liveLedger = {
       receipt_data: sourceType === 'receipt' ? receiptData ?? null : null,
       taxable: item.taxable ?? null, tax_reason: item.taxReason ?? null,
     }));
+    const saveLocally = async () => {
+      await queueEntryDrafts(businessId, rows);
+      return { entryId: groupId, text, queuedOffline: true, transactions: rows.map((row, index) => normalizeTransaction({ ...row, date: row.transaction_date, business_id: row.user_id, explanation: parsed.transactions[index]?.explanation, localOnly: true, syncState: 'waiting' })) };
+    };
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return saveLocally();
     try {
       // Stable row IDs make retries after a lost response idempotent.
       const saved = await resolve(supabase.from('business_entries').upsert(rows, { onConflict: 'id' }).select('*'));
       return { entryId: groupId, text, queuedOffline: false, transactions: saved.map((row, index) => normalizeTransaction({ ...row, date: row.transaction_date, business_id: row.user_id, explanation: parsed.transactions[index]?.explanation })) };
     } catch (error) {
       if (!isConnectivityFailure(error)) throw error;
-      await queueEntryDrafts(businessId, rows);
-      return { entryId: groupId, text, queuedOffline: true, transactions: rows.map((row, index) => normalizeTransaction({ ...row, date: row.transaction_date, business_id: row.user_id, explanation: parsed.transactions[index]?.explanation, localOnly: true, syncState: 'waiting' })) };
+      return saveLocally();
     }
   },
   queuedEntryDrafts(userId) { return getQueuedEntryDrafts(userId); },
