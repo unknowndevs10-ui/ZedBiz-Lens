@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, Landmark, ShieldCheck } from 'lucide-react';
+import { Download, FileText, Landmark, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Badge from '../components/common/Badge';
 import Button from '../components/common/Button';
