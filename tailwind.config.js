@@ -6,38 +6,38 @@ export default {
       colors: {
         // Approved brand palette
         brand: {
-          DEFAULT: '#4BB6AD',
-          50: '#142624',
-          100: '#1A3533',
-          200: '#275451',
-          500: '#63C4BB',
-          600: '#4BB6AD',
-          700: '#91D9D2',
-          800: '#B7E7E2',
+          DEFAULT: '#1F6F6B',
+          50: '#EEF5F5',
+          100: '#DCEBEA',
+          200: '#B9D7D5',
+          500: '#2A8681',
+          600: '#1F6F6B',
+          700: '#195A57',
+          800: '#144643',
         },
         accent: {
           DEFAULT: '#E0A84B', // Amber - always pair with dark text
-          50: '#302717',
-          100: '#45371B',
+          50: '#FBF3E3',
+          100: '#F6E4BF',
           400: '#E6B867',
-          800: '#F4CD80',
+          800: '#6E4A0C',
         },
-        surface: '#0E1314',
+        surface: '#F2F6F6',
         ink: {
-          DEFAULT: '#E8EEEE',
-          muted: '#A8B7B8',
+          DEFAULT: '#1E2A2F',
+          muted: '#4F5E64',
         },
-        line: '#2A3738',
-        success: '#55BD7B',
+        line: '#D9E3E4',
+        success: '#2E7D4F',
         warning: '#E0A84B',
-        danger: '#EE7676',
+        danger: '#B83A3A',
       },
       fontFamily: {
         sans: ['"Manrope Variable"', 'Manrope', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
       boxShadow: {
-        card: '0 1px 2px rgba(0,0,0,0.22), 0 1px 1px rgba(0,0,0,0.18)',
-        pop: '0 16px 40px -12px rgba(0,0,0,0.58)',
+        card: '0 1px 2px rgba(30,42,47,0.05), 0 1px 1px rgba(30,42,47,0.03)',
+        pop: '0 16px 40px -12px rgba(30,42,47,0.22)',
       },
       keyframes: {
         sheet: {

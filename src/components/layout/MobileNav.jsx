@@ -30,7 +30,7 @@ export default function MobileNav({ onAddEntry }) {
         <Tab item={dashboard} pendingCount={pendingCount} />
         <Tab item={transactions} pendingCount={pendingCount} />
         <div className="flex items-center justify-center">
-          <button type="button" onClick={onAddEntry} aria-label="Add entry" className="-mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-brand text-[#0e1314] shadow-pop focus-ring">
+          <button type="button" onClick={onAddEntry} aria-label="Add entry" className="-mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-brand text-white shadow-pop focus-ring">
             <Plus className="h-6 w-6" aria-hidden="true" />
           </button>
         </div>

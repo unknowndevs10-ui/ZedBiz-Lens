@@ -72,7 +72,7 @@ export function AuthProvider({ children }) {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(),
       password,
-      options: { data: { full_name: fullName.trim() }, emailRedirectTo: `${window.location.origin}/auth` },
+      options: { data: { full_name: fullName.trim() }, emailRedirectTo: `${window.location.origin}/login` },
     });
     if (error) throw error;
     if (data.session) setSession(data.session);
@@ -83,7 +83,7 @@ export function AuthProvider({ children }) {
     if (!supabase) throw new Error('Google sign-in is not configured for this deployment.');
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth` },
+      options: { redirectTo: `${window.location.origin}/login` },
     });
     if (error) throw error;
   }, []);
@@ -91,7 +91,7 @@ export function AuthProvider({ children }) {
   const requestPasswordReset = useCallback(async (email) => {
     if (!supabase) throw new Error('Password reset is not configured for this deployment.');
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-      redirectTo: `${window.location.origin}/auth?reset=1`,
+      redirectTo: `${window.location.origin}/login?reset=1`,
     });
     if (error) throw error;
   }, []);

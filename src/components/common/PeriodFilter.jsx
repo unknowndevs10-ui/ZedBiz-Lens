@@ -12,7 +12,7 @@ export default function PeriodFilter({ value, onChange, label = 'Time period' })
             role="radio"
             aria-checked={active}
             onClick={() => onChange(p.id)}
-            className={`h-9 rounded px-3 text-[13px] font-semibold transition-colors focus-ring ${active ? 'bg-brand text-[#0e1314]' : 'text-ink-muted hover:text-ink'}`}
+            className={`h-9 rounded px-3 text-[13px] font-semibold transition-colors focus-ring ${active ? 'bg-brand text-white' : 'text-ink-muted hover:text-ink'}`}
           >
             {p.label}
           </button>
