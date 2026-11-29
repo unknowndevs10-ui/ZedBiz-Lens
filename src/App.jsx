@@ -19,6 +19,7 @@ const StockCreditPage = lazy(() => import('./pages/StockCreditPage'));
 const ScopePage = lazy(() => import('./pages/ScopePage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -58,6 +59,7 @@ export default function App() {
             <Route path="tax" element={<TaxPage />} />
             <Route path="reports" element={<ReportsPage />} />
             <Route path="account" element={<AccountPage />} />
+            <Route path="settings" element={<SettingsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>

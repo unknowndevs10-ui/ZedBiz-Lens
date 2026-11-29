@@ -19,6 +19,8 @@ Pending AI-assisted drafts never change confirmed totals. Owners can correct or 
 - `tax_rules.json` plus `src/utils/taxEngine.js` for deterministic tax and accounting calculations. AI does not compute tax.
 - A small offline rule fallback in `src/services/aiEngine.js` for explainable text-to-draft capture. It is not a trained model.
 - An authenticated Gemini receipt extraction endpoint at `api/receipt.js`. It extracts reviewable purchase details only; it does not validate Smart Invoice status or compute tax. Images are not written to the ledger or object storage.
+- An on-demand Gemini business review that receives only 90-day aggregates after explicit consent and returns read-only, evidence-linked suggestions. It does not change records or compute tax.
+- A device-level Settings page with light/dark themes, reduced motion, larger text, and a local JSON business backup.
 - A PWA manifest and a service worker that caches the static app shell. The service worker does not cache authentication or ledger API responses.
 
 ## Run locally
@@ -66,7 +68,7 @@ These are **illustrative estimates, not tax advice or a tax return**. Finance mu
 
 - Text parsing supports a small set of English and Zambian-market phrase cues. Its confidence and explanations are heuristic. Browser speech recognition depends on browser support and may use an external browser speech service.
 - Donut receipt extraction, locally validated Zambian XGBoost forecasting, and live Zamtel/ZRA integrations are not connected. The app does not claim those models are trained or validated.
-- Gemini receipt extraction and the on-demand business review are separate services, not Donut. They require `GEMINI_API_KEY`, Supabase server-side URL/publishable-key variables, and the receipt quota migrations. Receipt images are sent to Google Gemini only after explicit scan consent. The business review sends only 90-day aggregates after explicit review consent; names, contact details, notes and receipt photos are not sent. Both features share a limit of five Gemini requests per authenticated user and 100 requests total per Zambia-local day. Receipt extraction remains a pending draft for owner review; business recommendations are read-only suggestions.
+- Gemini receipt extraction and the on-demand business review are separate services, not Donut. They require `GEMINI_API_KEY`, Supabase server-side URL/publishable-key variables, and the receipt quota migrations. Receipt images are sent to Google Gemini only after explicit scan consent. The business review sends only 90-day aggregates after explicit review consent; names, contact details, notes and receipt photos are not sent. Both features share a limit of five Gemini requests per authenticated user and 100 requests total per Zambia-local day. Receipt extraction remains a pending draft for owner review; business recommendations are read-only suggestions. Bemba and Nyanja response options are experimental and need review by fluent local speakers.
 - Mock mode persists to local storage. In Supabase mode, ledger reads and writes require connectivity; there is no queued offline cloud-write/sync flow yet. Only the static app shell is cached for offline reopening.
 - The stock view reports categorized stock spending, not quantities or inventory on hand. Credit sales are visible, but repayments and partial settlements are not reconciled yet.
 - The current XGBoost pilot was trained on UK retail data and failed to beat its seasonal-naive baseline. It is research-only and is not used for ZMW tax or financial calculations.

@@ -6,14 +6,14 @@ export default {
       colors: {
         // Approved brand palette
         brand: {
-          DEFAULT: '#1F6F6B',
-          50: '#EEF5F5',
-          100: '#DCEBEA',
-          200: '#B9D7D5',
-          500: '#2A8681',
-          600: '#1F6F6B',
-          700: '#195A57',
-          800: '#144643',
+          DEFAULT: 'rgb(var(--brand-600) / <alpha-value>)',
+          50: 'rgb(var(--brand-50) / <alpha-value>)',
+          100: 'rgb(var(--brand-100) / <alpha-value>)',
+          200: 'rgb(var(--brand-200) / <alpha-value>)',
+          500: 'rgb(var(--brand-500) / <alpha-value>)',
+          600: 'rgb(var(--brand-600) / <alpha-value>)',
+          700: 'rgb(var(--brand-700) / <alpha-value>)',
+          800: 'rgb(var(--brand-800) / <alpha-value>)',
         },
         accent: {
           DEFAULT: '#E0A84B', // Amber - always pair with dark text
@@ -22,15 +22,15 @@ export default {
           400: '#E6B867',
           800: '#6E4A0C',
         },
-        surface: '#F2F6F6',
+        surface: 'rgb(var(--surface-rgb) / <alpha-value>)',
         ink: {
-          DEFAULT: '#1E2A2F',
-          muted: '#4F5E64',
+          DEFAULT: 'rgb(var(--ink-rgb) / <alpha-value>)',
+          muted: 'rgb(var(--muted-rgb) / <alpha-value>)',
         },
-        line: '#D9E3E4',
-        success: '#2E7D4F',
-        warning: '#E0A84B',
-        danger: '#B83A3A',
+        line: 'rgb(var(--line-rgb) / <alpha-value>)',
+        success: 'rgb(var(--success-rgb) / <alpha-value>)',
+        warning: 'rgb(var(--warning-rgb) / <alpha-value>)',
+        danger: 'rgb(var(--danger-rgb) / <alpha-value>)',
       },
       fontFamily: {
         sans: ['"Manrope Variable"', 'Manrope', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],

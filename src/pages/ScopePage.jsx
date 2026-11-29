@@ -9,6 +9,7 @@ const statusItems = [
   { done: true, title: 'Gemini receipt photo extraction', detail: 'With consent, Gemini reads visible supplier, date, total and line-item facts into an editable purchase draft. It does not verify a ZRA Smart Invoice or calculate tax.' },
   { done: true, title: 'Gemini business review', detail: 'On demand, the manager sends only 90-day aggregate totals and counts for a private, read-only recommendation. It cannot edit records or calculate tax.' },
   { done: true, title: 'System-in-check business signals', detail: 'Dashboard signals use transparent rules over confirmed records and pending drafts. Gemini recommendations are separate and require owner consent.' },
+  { done: true, title: 'Workspace preferences and backup', detail: 'Choose light or dark, reduce motion, increase text size, and export a local JSON copy of your profile and ledger.' },
   { done: false, title: 'Advanced receipt validation', detail: 'Donut-based receipt processing and ZRA Smart Invoice status verification are not connected.' },
   { done: false, title: 'Zambian forecasting model', detail: 'The UK retail XGBoost experiment is research-only and is not used for local financial decisions.' },
   { done: false, title: 'Zamtel and ZRA integrations', detail: 'USSD, SMS, Smart Invoice and institutional APIs are not connected in this build.' },

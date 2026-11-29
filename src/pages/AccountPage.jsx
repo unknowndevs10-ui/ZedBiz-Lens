@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Building2, CheckCircle2, CircleHelp, Mail, MapPin, Pencil, ShieldCheck } from 'lucide-react';
+import { Building2, CheckCircle2, CircleHelp, Mail, MapPin, Pencil, Settings2, ShieldCheck } from 'lucide-react';
 import Badge from '../components/common/Badge';
 import Button from '../components/common/Button';
 import Card, { CardHeader } from '../components/common/Card';
@@ -43,7 +43,7 @@ export default function AccountPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="eyebrow">WORKSPACE SETTINGS</p><h1 className="mt-2 text-3xl font-extrabold tracking-tight">Account & business</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-ink-muted">Review the business profile connected to this workspace. Your onboarding answers are shown here as saved details.</p></div>
-        {user && <Button to="/setup?edit=1" icon={Pencil}>Edit business details</Button>}
+        <div className="flex flex-wrap gap-2"><Button variant="secondary" to="/app/settings" icon={Settings2}>Workspace settings</Button>{user && <Button to="/setup?edit=1" icon={Pencil}>Edit business details</Button>}</div>
       </header>
 
       {config.useMockData && <div role="status" className="flex gap-3 rounded-lg border border-line bg-white p-4 text-sm text-ink-muted"><CircleHelp className="mt-0.5 h-5 w-5 shrink-0 text-brand" /><p>This workspace is using local demo data. Profile and verification details below are not submitted to ZRA or Zamtel.</p></div>}

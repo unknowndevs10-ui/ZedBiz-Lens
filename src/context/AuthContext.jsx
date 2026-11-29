@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../services/supabaseClient';
 
 const AuthContext = createContext(null);
@@ -9,13 +9,17 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState(null);
+  const userIdRef = useRef(null);
 
   useEffect(() => {
     if (!supabase) return undefined;
     let active = true;
     supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
-      setSession(data.session);
+      const nextSession = data.session || null;
+      userIdRef.current = nextSession?.user?.id || null;
+      setSession(nextSession);
+      setProfileLoading(Boolean(userIdRef.current));
       setAuthLoading(false);
       if (error) setProfileError(error);
     }).catch((error) => {
@@ -25,9 +29,15 @@ export function AuthProvider({ children }) {
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return;
+      const nextUserId = nextSession?.user?.id || null;
+      const userChanged = nextUserId !== userIdRef.current;
+      userIdRef.current = nextUserId;
       setSession(nextSession);
-      setProfile(null);
-      setProfileError(null);
+      if (userChanged) {
+        setProfile(null);
+        setProfileError(null);
+        setProfileLoading(Boolean(nextUserId));
+      }
       setAuthLoading(false);
     });
     return () => {
@@ -63,6 +73,10 @@ export function AuthProvider({ children }) {
     if (!supabase) throw new Error('Sign-in is not configured for this deployment.');
     const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
     if (error) throw error;
+    userIdRef.current = data.session?.user?.id || null;
+    setProfile(null);
+    setProfileError(null);
+    setProfileLoading(Boolean(userIdRef.current));
     setSession(data.session);
     return data;
   }, []);
@@ -75,7 +89,13 @@ export function AuthProvider({ children }) {
       options: { data: { full_name: fullName.trim() }, emailRedirectTo: `${window.location.origin}/login` },
     });
     if (error) throw error;
-    if (data.session) setSession(data.session);
+    if (data.session) {
+      userIdRef.current = data.session.user.id;
+      setProfile(null);
+      setProfileError(null);
+      setProfileLoading(true);
+      setSession(data.session);
+    }
     return data;
   }, []);
 
@@ -119,8 +139,10 @@ export function AuthProvider({ children }) {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
+    userIdRef.current = null;
     setSession(null);
     setProfile(null);
+    setProfileLoading(false);
   }, []);
 
   const value = useMemo(() => ({

@@ -55,7 +55,7 @@ export default async function handler(req, res) {
           { text: 'Read this supplier purchase receipt. Extract only visible facts. Do not guess unreadable values. Return total and line items in the printed currency. Confidence must be a number from 0 to 1. Do not transcribe TPINs, NRC numbers, card numbers, or other government/payment identifiers. Mark uncertainty in uncertain_fields. This is an unconfirmed draft for owner review, not a tax invoice validation.' },
           { inline_data: { mime_type: mimeType, data } },
         ] }],
-        generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema, temperature: 0 },
+        generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0 },
       }),
       signal: AbortSignal.timeout(25000),
     });

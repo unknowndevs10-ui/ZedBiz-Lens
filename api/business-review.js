@@ -13,6 +13,9 @@ export default async function handler(req, res) {
   const modelKey = process.env.GEMINI_API_KEY;
   if (!supabaseUrl || !supabaseKey || !modelKey) return res.status(503).json({ error: 'The business review is not configured for this deployment.' });
   if (!token) return res.status(401).json({ error: 'Sign in before requesting a business review.' });
+  const contentLength = Number(req.headers['content-length'] || 0);
+  if (Number.isFinite(contentLength) && contentLength > 1024) return res.status(413).json({ error: 'This review request is too large.' });
+  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) return res.status(400).json({ error: 'A small JSON consent and language choice is required.' });
   if (req.body?.consented !== true) return res.status(400).json({ error: 'Confirm consent before sending a business summary to Gemini.' });
 
   const language = LANGUAGE_NAMES[req.body?.language] ? req.body.language : 'en';
@@ -103,7 +106,7 @@ export default async function handler(req, res) {
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': modelKey },
       body: JSON.stringify({
         contents: [{ parts: [{ text: `You are ZedBiz Lens's careful business manager. Give up to three practical recommendations for a small Zambian business. Respond in ${LANGUAGE_NAMES[language]}. Use only the supplied aggregate facts and choose an existing evidence_key for every card. Do not invent records, trends, dates, amounts, percentages, tax obligations, deadlines, laws, or integrations. Do not calculate or state any financial amount or percentage; the interface will show verified evidence separately. For tax-readiness, suggest organizing records or consulting Finance/ZRA only. Never claim to connect to ZRA or Zamtel. Keep language simple and respectful for a market trader or small business owner. Each recommendation must be an observation plus one doable next step. Never edit records, make decisions, or claim a suggestion was completed. Return only the requested JSON array. Facts: ${JSON.stringify(aggregateContext)}` }] }],
-        generationConfig: { responseMimeType: 'application/json', responseJsonSchema: responseSchema, temperature: 0.2, maxOutputTokens: 700 },
+        generationConfig: { responseMimeType: 'application/json', responseSchema, temperature: 0.2, maxOutputTokens: 700 },
       }),
       signal: AbortSignal.timeout(20000),
     });

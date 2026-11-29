@@ -11,7 +11,7 @@ export default function Topbar() {
       <div className="min-w-0 flex-1 max-w-60">
         <BusinessSwitcher compact />
       </div>
-      <Link to="/app/account" aria-label="Account and business settings" className="focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-surface hover:text-ink">
+      <Link to="/app/settings" aria-label="Workspace settings" className="focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-surface hover:text-ink">
         <Settings2 className="h-5 w-5" aria-hidden="true" />
       </Link>
     </header>

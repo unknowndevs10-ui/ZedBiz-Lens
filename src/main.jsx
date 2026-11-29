@@ -7,6 +7,9 @@ import App from './App';
 import { DataProvider } from './context/DataContext';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
+import { applyPreferences, PreferencesProvider, readPreferences } from './context/PreferencesContext';
+
+applyPreferences(readPreferences());
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -18,16 +21,18 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <ToastProvider>
-          <DataProvider>
-            <Suspense fallback={null}>
-              <App />
-            </Suspense>
-          </DataProvider>
-        </ToastProvider>
-      </AuthProvider>
-    </BrowserRouter>
+    <PreferencesProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <ToastProvider>
+            <DataProvider>
+              <Suspense fallback={null}>
+                <App />
+              </Suspense>
+            </DataProvider>
+          </ToastProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </PreferencesProvider>
   </StrictMode>,
 );

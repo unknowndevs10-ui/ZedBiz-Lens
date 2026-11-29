@@ -1,5 +1,5 @@
 import { NavLink, Link } from 'react-router-dom';
-import { ArrowLeft, Plus, RotateCcw, Settings2 } from 'lucide-react';
+import { ArrowLeft, Plus, RotateCcw, Settings, Settings2 } from 'lucide-react';
 import Logo from '../common/Logo';
 import Button from '../common/Button';
 import BusinessSwitcher from './BusinessSwitcher';
@@ -42,6 +42,9 @@ export default function Sidebar({ onAddEntry, onReset }) {
       <nav aria-label="Account" className="mt-3 border-t border-line pt-3">
         <NavLink to="/app/account" className={({ isActive }) => `flex h-10 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors focus-ring ${isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-muted hover:bg-surface hover:text-ink'}`}>
           <Settings2 className="h-[18px] w-[18px]" aria-hidden="true" /> Account & business
+        </NavLink>
+        <NavLink to="/app/settings" className={({ isActive }) => `flex h-10 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors focus-ring ${isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-muted hover:bg-surface hover:text-ink'}`}>
+          <Settings className="h-[18px] w-[18px]" aria-hidden="true" /> Settings
         </NavLink>
       </nav>
 
