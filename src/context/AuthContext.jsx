@@ -10,12 +10,17 @@ export function AuthProvider({ children }) {
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState(null);
   const userIdRef = useRef(null);
+  const authEventSeenRef = useRef(false);
 
   useEffect(() => {
     if (!supabase) return undefined;
     let active = true;
     supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
+      // Supabase can emit a newer auth event while getSession() is still in
+      // flight (notably when a suspended tab resumes and refreshes its token).
+      // Do not let that older snapshot replace the event's current session.
+      if (authEventSeenRef.current) return;
       const nextSession = data.session || null;
       userIdRef.current = nextSession?.user?.id || null;
       setSession(nextSession);
@@ -29,6 +34,7 @@ export function AuthProvider({ children }) {
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return;
+      authEventSeenRef.current = true;
       const nextUserId = nextSession?.user?.id || null;
       const userChanged = nextUserId !== userIdRef.current;
       userIdRef.current = nextUserId;
@@ -170,3 +176,4 @@ export function useAuth() {
   if (!value) throw new Error('useAuth must be used inside <AuthProvider>');
   return value;
 }
+
