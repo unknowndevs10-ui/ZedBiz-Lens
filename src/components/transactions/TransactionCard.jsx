@@ -26,19 +26,24 @@ export default function TransactionCard({ transaction, onConfirm, onEdit, onReje
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge tone={isIncome ? 'success' : 'neutral'}>{isIncome ? 'Income' : 'Expense'}</Badge>
           <Badge tone="brand">{transaction.category}</Badge>
+          {transaction.classificationNeedsReview && <Badge tone="amber">Needs classification</Badge>}
         </div>
         <p className={`text-lg font-extrabold tabular-nums ${isIncome ? 'text-success' : 'text-ink'}`}>
           {isIncome ? '+' : '-'}{formatKwacha(transaction.amount)}
         </p>
       </div>
       <p className="mt-3 text-[15px] font-semibold">{transaction.description}</p>
+      {transaction.explanation && <details className="mt-2 text-xs text-ink-muted"><summary className="cursor-pointer font-semibold text-brand-700">Why this draft?</summary><p className="mt-1 leading-5">{transaction.explanation}</p></details>}
+      {transaction.classificationNeedsReview && <p className="mt-2 rounded border border-accent/30 bg-accent-50 px-2 py-1.5 text-xs text-accent-800">Choose Income or Expense in Edit before confirming this amount.</p>}
+      {transaction.entryKind === 'customer_credit' && <p className="mt-2 rounded border border-accent/30 bg-accent-50 px-2 py-1.5 text-xs text-accent-800">Customer credit · confirm when this is a sale recorded on account.</p>}
+      {transaction.entryKind === 'personal_transfer' && <p className="mt-2 rounded border border-line bg-surface px-2 py-1.5 text-xs text-ink-muted">Owner transfer · excluded from deductible expenses.</p>}
       <TaxLabel transaction={transaction} />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <span className="text-[13px] text-ink-muted">{formatDate(transaction.date)}</span>
         <ConfidenceMeter value={transaction.confidence} />
       </div>
       <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-3">
-        <Button size="sm" icon={Check} loading={busy === 'confirm'} disabled={Boolean(busy)} onClick={() => run('confirm', onConfirm)}>Confirm</Button>
+        <Button size="sm" icon={Check} loading={busy === 'confirm'} disabled={Boolean(busy) || transaction.classificationNeedsReview} onClick={() => run('confirm', onConfirm)}>Confirm</Button>
         <Button size="sm" variant="secondary" icon={Pencil} disabled={Boolean(busy)} onClick={() => onEdit(transaction)}>Edit</Button>
         <Button size="sm" variant="danger" icon={X} loading={busy === 'reject'} disabled={Boolean(busy)} onClick={() => run('reject', onReject)} className="ml-auto">Reject</Button>
       </div>

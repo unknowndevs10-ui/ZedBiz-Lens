@@ -16,8 +16,8 @@ export default function Hero() {
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  async function handleSubmit(text) {
-    const result = await submitEntry(text);
+  async function handleSubmit(text, meta) {
+    const result = await submitEntry(text, meta);
     const count = result.transactions.length;
     toast(`${count} ${count === 1 ? 'entry is' : 'entries are'} ready for your review.`);
     navigate('/app/transactions');
@@ -42,7 +42,7 @@ export default function Hero() {
         </div>
 
         <Card className="p-5 shadow-pop sm:p-6 lg:col-span-6">
-          <EntryBox id="hero-entry-text" onSubmit={handleSubmit} />
+          <EntryBox id="hero-entry-text" onSubmit={handleSubmit} allowReceiptCapture={false} />
         </Card>
       </div>
     </section>

@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom';
 export function LogoMark({ size = 28 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="#1F6F6B" />
-      <circle cx="14.5" cy="14.5" r="6.5" fill="none" stroke="#fff" strokeWidth="2.6" />
-      <path d="M19.5 19.5 25 25" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
-      <circle cx="14.5" cy="14.5" r="2.3" fill="#E0A84B" />
+      <rect width="32" height="32" rx="9" fill="#142624" />
+      <circle cx="16" cy="16" r="10.5" fill="none" stroke="#4BB6AD" strokeWidth="1.5" />
+      <path d="M9.5 20.5 13.4 16l3.1 2.1 6-7" fill="none" stroke="#91D9D2" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="22.5" cy="11" r="2.4" fill="#E0A84B" stroke="#142624" strokeWidth="1.2" />
     </svg>
   );
 }

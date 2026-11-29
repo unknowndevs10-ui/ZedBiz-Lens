@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { transactionService } from '../services/transactionService';
+import { config } from '../config';
+import { useAuth } from './AuthContext';
 
 const DataContext = createContext(null);
 const BUSINESS_KEY = 'zedbiz-lens:active-business';
@@ -17,6 +19,7 @@ function readStoredBusiness() {
  * confirmed figure could have changed, so dashboards and tax views refetch.
  */
 export function DataProvider({ children }) {
+  const { user } = useAuth();
   const [businesses, setBusinesses] = useState([]);
   const [businessId, setBusinessIdState] = useState(() => readStoredBusiness() || 'retail');
   const [transactions, setTransactions] = useState([]);
@@ -26,6 +29,12 @@ export function DataProvider({ children }) {
   const requestRef = useRef(0);
 
   const load = useCallback(async () => {
+    if (!config.useMockData && !user?.id) {
+      setBusinesses([]);
+      setTransactions([]);
+      setStatus('ready');
+      return;
+    }
     const request = ++requestRef.current;
     setStatus('loading');
     setError(null);
@@ -44,7 +53,14 @@ export function DataProvider({ children }) {
       setError(err);
       setStatus('error');
     }
-  }, [businessId]);
+  }, [businessId, user?.id]);
+
+  useEffect(() => {
+    if (!config.useMockData && user?.id) {
+      setBusinessIdState(user.id);
+      try { localStorage.setItem(BUSINESS_KEY, user.id); } catch { /* ignore storage restrictions */ }
+    }
+  }, [user?.id]);
 
   useEffect(() => {
     load();
@@ -63,8 +79,8 @@ export function DataProvider({ children }) {
   const replaceOne = useCallback((tx) => setTransactions((list) => list.map((t) => (t.id === tx.id ? tx : t))), []);
 
   const submitEntry = useCallback(
-    async (text) => {
-      const result = await transactionService.submitEntry({ businessId, text });
+    async (text, { sourceType = 'text', sourceDate } = {}) => {
+      const result = await transactionService.submitEntry({ businessId, text, sourceType, sourceDate });
       setTransactions((list) => [...result.transactions, ...list]);
       return result;
     },

@@ -1,125 +1,135 @@
-import { ChevronDown, Download, Landmark } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Download, Landmark, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Badge from '../components/common/Badge';
 import Button from '../components/common/Button';
 import Card, { CardHeader } from '../components/common/Card';
+import Modal from '../components/common/Modal';
 import Notification from '../components/common/Notification';
 import { ErrorState, LoadingState } from '../components/common/States';
 import TaxProgress from '../components/tax/TaxProgress';
-import RegimeComparison from '../components/tax/RegimeComparison';
+import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { useToast } from '../context/ToastContext';
 import { useAsync } from '../hooks/useAsync';
 import { insightsService } from '../services/insightsService';
-import { downloadTaxReport } from '../services/reportService';
 import { formatDate, formatKwacha } from '../utils/format';
 
-export default function TaxPage() {
-  const { businessId, business, version } = useData();
-  const { toast } = useToast();
-  const [downloading, setDownloading] = useState(false);
-  const { data, loading, error, reload } = useAsync(() => insightsService.getTaxPosition({ businessId }), [businessId, version]);
+const money = (value) => value == null ? '—' : formatKwacha(value);
 
-  async function handleDownload() {
-    setDownloading(true);
+export default function TaxPage() {
+  const { businessId, business, transactions, version } = useData();
+  const { configured, user, profile, saveBusinessProfile } = useAuth();
+  const { toast } = useToast();
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const confirmed = useMemo(() => transactions.filter((entry) => entry.status === 'confirmed'), [transactions]);
+  const [taxProfile, setTaxProfile] = useState(() => ({
+    legalForm: profile?.legalForm || business?.profile?.legalForm || '',
+    activity: profile?.activity || business?.profile?.activity || '',
+    vatRegistered: profile?.vatRegistered ?? business?.profile?.vatRegistered ?? null,
+  }));
+  useEffect(() => {
+    if (!businessId) return;
     try {
-      const filename = await downloadTaxReport({ businessId });
-      toast(`${filename || 'Tax position report'} downloaded.`, { title: 'Report ready' });
-    } catch (err) {
-      toast(err.message || 'The report could not be created.', { tone: 'danger', title: 'Download failed' });
-    } finally {
-      setDownloading(false);
+      const saved = JSON.parse(localStorage.getItem(`zedbiz-tax-profile:${businessId}`) || 'null');
+      setTaxProfile({
+        legalForm: profile?.legalForm || business?.profile?.legalForm || saved?.legalForm || '',
+        activity: profile?.activity || business?.profile?.activity || saved?.activity || '',
+        vatRegistered: profile?.vatRegistered ?? business?.profile?.vatRegistered ?? saved?.vatRegistered ?? null,
+      });
+    } catch { /* ignore invalid local cache */ }
+  }, [businessId, profile, business?.profile]);
+  const profileForCalc = { ...(business?.profile || {}), ...(profile || {}), ...taxProfile };
+  const { data, loading, error, reload } = useAsync(
+    () => insightsService.getTaxPosition({ businessId, confirmed, profile: profileForCalc }),
+    [businessId, version, confirmed, taxProfile.legalForm, taxProfile.activity, taxProfile.vatRegistered],
+  );
+
+  async function saveTaxProfile() {
+    if (!taxProfile.legalForm || !taxProfile.activity || typeof taxProfile.vatRegistered !== 'boolean') {
+      toast('Complete legal form, activity and VAT status.', { title: 'Tax profile incomplete', tone: 'danger' });
+      return;
     }
+    setSaving(true);
+    try {
+      const next = { ...(profile || business?.profile || {}), ...taxProfile };
+      if (configured && user && profile?.setupComplete) await saveBusinessProfile(next);
+      else localStorage.setItem(`zedbiz-tax-profile:${businessId}`, JSON.stringify(taxProfile));
+      setProfileOpen(false);
+      reload();
+      toast('Tax profile saved. Estimates have been refreshed.', { title: 'Tax profile updated' });
+    } catch (err) {
+      toast(err.message || 'Could not save the profile.', { title: 'Save failed', tone: 'danger' });
+    } finally { setSaving(false); }
   }
 
+  function printBrief() { window.print(); }
+
+  if (!data && loading) return <LoadingState label="Calculating from confirmed records" />;
+  if (error) return <Card className="mt-6"><ErrorState title="We could not calculate tax readiness" description={error.message} onRetry={reload} /></Card>;
+  if (!data) return null;
+  const accounting = data.accounting || {};
+  const missingProfile = !taxProfile.legalForm || !taxProfile.activity || typeof taxProfile.vatRegistered !== 'boolean';
+
   return (
-    <div>
+    <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">Tax position</h1>
-          <p className="mt-1 text-sm text-ink-muted">{business?.name} · Illustrative view</p>
-        </div>
-        <Button variant="secondary" icon={Download} loading={downloading} onClick={handleDownload}>Download tax position report</Button>
+        <div><p className="eyebrow">FINANCIAL READINESS</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight">Tax readiness</h1><p className="mt-1 text-sm text-ink-muted">{business?.name} · confirmed ledger only</p></div>
+        <div className="flex gap-2"><Button variant="secondary" icon={Download} onClick={printBrief}>Generate tax conversation brief</Button><Button variant="ghost" icon={FileText} onClick={() => setProfileOpen(true)}>Tax profile</Button></div>
       </header>
 
-      <Notification tone="warning" className="mt-5" title="Demonstration estimates">
-        {data?.disclaimer || 'Illustrative demonstration only. Figures are placeholders pending Finance team approval, not official rates or tax advice.'}
+      <Notification tone="warning" title="Illustrative estimate · deterministic rules">
+        {data.disclaimer} Tax rules reference: {data.rules?.taxYear || '2026'}, last reviewed {data.rules?.lastVerified || 'not recorded'}. AI does not calculate or change these figures.
       </Notification>
 
-      {!data && loading ? (
-        <LoadingState label="Loading tax position" />
-      ) : error ? (
-        <Card className="mt-6"><ErrorState title="We could not load the tax position" description={error.message} onRetry={reload} /></Card>
-      ) : (
-        <div className={`transition-opacity ${loading ? 'opacity-60' : ''}`}>
-          <div className="mt-6 grid gap-6 lg:grid-cols-5">
-            <Card className="lg:col-span-3">
-              <CardHeader
-                title="Current tax position"
-                description={`Based on ${data.basis.transactionCount} confirmed entries from ${formatDate(data.basis.start)} to ${formatDate(data.basis.end)}`}
-                action={<Badge tone="amber">Illustrative</Badge>}
-              />
-              <dl className="grid gap-px bg-line p-px sm:grid-cols-3 mt-4 border-t border-line">
-                <div className="bg-white p-4 sm:p-5">
-                  <dt className="text-[13px] font-semibold text-ink-muted">Turnover, last {data.basis.days} days</dt>
-                  <dd className="mt-1.5 text-xl font-extrabold tabular-nums">{formatKwacha(data.turnover.period)}</dd>
-                </div>
-                <div className="bg-white p-4 sm:p-5">
-                  <dt className="text-[13px] font-semibold text-ink-muted">Projected annual turnover</dt>
-                  <dd className="mt-1.5 text-xl font-extrabold tabular-nums">{formatKwacha(data.turnover.annualised)}</dd>
-                </div>
-                <div className="bg-white p-4 sm:p-5">
-                  <dt className="text-[13px] font-semibold text-ink-muted">Turnover tax estimate for the period</dt>
-                  <dd className="mt-1.5 text-xl font-extrabold tabular-nums">{formatKwacha(data.turnoverEstimate.low)} – {formatKwacha(data.turnoverEstimate.high)}</dd>
-                </div>
-              </dl>
-              <p className="px-4 py-3 text-[13px] text-ink-muted sm:px-5">The estimate range uses placeholder rates and is for demonstration only.</p>
-            </Card>
+      {missingProfile && <Card className="flex flex-wrap items-center justify-between gap-4 border-accent/60 bg-accent/10 p-4 sm:p-5"><div><p className="font-bold">Complete your 30-second tax profile</p><p className="mt-1 text-sm text-ink-muted">Add legal form, activity and VAT registration status to unlock relevant estimates.</p></div><Button onClick={() => setProfileOpen(true)}>Complete tax profile</Button></Card>}
 
-            <Card className="lg:col-span-2">
-              <CardHeader title="VAT threshold progress" description="Placeholder threshold, not the official figure" />
-              <div className="p-4 sm:p-5"><TaxProgress vat={data.vat} /></div>
-            </Card>
-          </div>
+      <section className="grid gap-4 xl:grid-cols-3" aria-label="Tax estimates">
+        <Card className="min-w-0 p-4 sm:p-5"><CardHeader title="Turnover tax" description="Annualized gross turnover; expenses are not deducted" action={<Badge tone="amber">Illustrative</Badge>} />
+          <p className="mt-5 text-xs text-ink-muted">Eligibility</p><p className="mt-1 font-bold">{data.turnoverTax?.eligible ? 'Profile checks passed' : 'Review required'}</p>
+          <p className="mt-1 text-xs leading-5 text-ink-muted">{data.turnoverTax?.eligibilityReasons?.join(' ')}</p>
+          <p className="mt-4 text-xs text-ink-muted">Annual turnover</p><p className="mt-1 text-xl font-extrabold tabular-nums">{money(data.turnover.annualised)}</p>
+          <div className="mt-4 space-y-2 border-t border-line pt-3 text-sm">{[
+            ['5% above K30,000 floor', data.turnoverEstimate.excessOnly],
+            ['5% on full turnover after floor', data.turnoverEstimate.totalTurnover],
+          ].map(([label, value]) => <div key={label} className="flex justify-between gap-3"><span className="text-ink-muted">{label}</span><strong className="tabular-nums">{money(value)}</strong></div>)}</div>
+          <p className="mt-3 text-xs leading-5 text-ink-muted">Two reference scenarios are shown until Finance confirms the calculation basis. Eligibility is subject to ZRA rules.</p>
+        </Card>
 
-          <section className="mt-8" aria-labelledby="regimes-heading">
-            <h2 id="regimes-heading" className="text-[15px] font-bold">Regime comparison</h2>
-            <p className="mb-3 mt-0.5 text-[13px] text-ink-muted">The same records under three illustrative regimes. Rates are placeholders.</p>
-            <RegimeComparison regimes={data.regimes} lowestId={data.lowestRegimeId} />
-          </section>
+        <Card className="min-w-0 p-4 sm:p-5"><CardHeader title="VAT threshold & payable" description="Standard-rated turnover tracking" action={<Badge tone="amber">Illustrative</Badge>} />
+          <div className="mt-4"><TaxProgress vat={data.vat} /></div>
+          <div className="mt-4 space-y-2 border-t border-line pt-3 text-sm"><div className="flex justify-between"><span className="text-ink-muted">Standard-rated annualized sales</span><strong className="tabular-nums">{money(data.vat.annualisedTurnover)}</strong></div><div className="flex justify-between"><span className="text-ink-muted">Smart Invoice purchases accepted</span><strong>{data.vat.smartInvoiceInputCount || 0}</strong></div><div className="flex justify-between"><span className="text-ink-muted">Period VAT payable</span><strong className="tabular-nums">{data.vat.payable == null ? 'Threshold tracking only' : money(data.vat.payable)}</strong></div></div>
+          <p className="mt-3 text-xs leading-5 text-ink-muted">Input VAT requires confirmed supplier purchase evidence, Smart Invoice reference and supplier TPIN.</p>
+        </Card>
 
-          <div className="mt-8 grid gap-6 lg:grid-cols-2">
-            <section aria-labelledby="notifications-heading">
-              <h2 id="notifications-heading" className="mb-3 text-[15px] font-bold">Tax notifications</h2>
-              <div className="space-y-3">
-                {data.notifications.map((n) => (
-                  <Notification key={n.id} tone={n.tone} title={n.title}>{n.body}</Notification>
-                ))}
-              </div>
-            </section>
-            <section aria-labelledby="changes-heading">
-              <h2 id="changes-heading" className="mb-3 text-[15px] font-bold">What tax changes would mean</h2>
-              <Card className="divide-y divide-line">
-                {data.changes.map((c) => (
-                  <details key={c.id} className="group px-4 py-3.5 sm:px-5">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded text-sm font-semibold focus-ring">
-                      {c.title}
-                      <ChevronDown className="h-4 w-4 shrink-0 text-ink-muted transition-transform group-open:rotate-180" aria-hidden="true" />
-                    </summary>
-                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">{c.body}</p>
-                  </details>
-                ))}
-              </Card>
-            </section>
-          </div>
+        <Card className="min-w-0 p-4 sm:p-5"><CardHeader title="Income tax" description={data.incomeTax.schedule || 'Tax profile needed'} action={<Badge tone="amber">Illustrative</Badge>} />
+          <p className="mt-5 text-xs text-ink-muted">Annualized taxable profit</p><p className="mt-1 text-xl font-extrabold tabular-nums">{money(data.incomeTax.annualizedTaxableProfit)}</p>
+          <p className="mt-4 text-xs text-ink-muted">Annual estimate</p><p className="mt-1 text-xl font-extrabold tabular-nums">{money(data.incomeTax.estimate)}</p>
+          <div className="mt-4 border-t border-line pt-3 text-sm"><div className="flex justify-between gap-3"><span className="text-ink-muted">Allowable business costs</span><strong className="tabular-nums">{money(accounting.totalAllowableDeductions)}</strong></div><div className="mt-2 flex justify-between gap-3"><span className="text-ink-muted">Owner withdrawals excluded</span><strong className="tabular-nums">{money(accounting.ownerWithdrawalsExcluded)}</strong></div></div>
+          {!data.incomeTax.unlocked && <Button className="mt-4 w-full" onClick={() => setProfileOpen(true)}>Complete tax profile</Button>}
+        </Card>
+      </section>
 
-          <p className="mt-8 flex items-center gap-2 text-[13px] text-ink-muted">
-            <Landmark className="h-4 w-4" aria-hidden="true" />
-            Want the figures behind this? <Link to="/app/transactions" className="font-semibold text-brand-700 underline">Review your transactions</Link>.
-          </p>
+      <Card className="p-4 sm:p-5"><CardHeader title="How the totals are built" description={`Confirmed entries, ${formatDate(data.basis.start)} to ${formatDate(data.basis.end)}. Pending drafts do not affect tax totals.`} action={<Badge>{data.basis.transactionCount} records</Badge>} />
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{[
+          ['Sales', accounting.totalSales], ['Stock costs (COGS)', accounting.cogs], ['Gross profit', accounting.grossProfit], ['Operating expenses', accounting.allowableOperatingExpenses], ['Net profit', accounting.netProfit],
+        ].map(([label, value]) => <div key={label} className="border-t border-line pt-3"><p className="text-xs text-ink-muted">{label}</p><p className="mt-1 font-extrabold tabular-nums">{money(value)}</p></div>)}</div>
+      </Card>
+
+      <Card className="p-4 sm:p-5"><CardHeader title="Tax readiness signals" description="Every figure comes from the configured deterministic rule mirror." />
+        <div className="mt-4 space-y-3">{data.notifications.map((item) => <Notification key={item.id} tone={item.tone} title={item.title}>{item.body}</Notification>)}</div>
+      </Card>
+
+      <footer className="flex items-start gap-2 text-xs leading-5 text-ink-muted"><Landmark size={16} className="mt-0.5 shrink-0" /><p>ZedBiz Lens does not file returns or connect to ZRA systems. This is an estimate for discussion with an accountant or ZRA. See <Link className="font-semibold underline" to="/app/scope">system scope</Link>, <Link className="font-semibold underline" to="/app/reports">reports</Link>, and review the confirmed <Link className="font-semibold underline" to="/app/transactions">records</Link>.</p></footer>
+
+      <Modal open={profileOpen} onClose={() => setProfileOpen(false)} title="Complete your tax profile" description="Three details unlock the tax estimates. You can edit this profile later." footer={<><Button variant="secondary" onClick={() => setProfileOpen(false)}>Cancel</Button><Button loading={saving} onClick={saveTaxProfile}>Save and recalculate</Button></>}>
+        <div className="space-y-4"><label className="block text-sm font-semibold">Legal form<select className="field mt-1.5 h-11" value={taxProfile.legalForm || ''} onChange={(event) => setTaxProfile((p) => ({ ...p, legalForm: event.target.value }))}><option value="">Choose one</option><option value="sole-trader">Sole trader</option><option value="registered-business-name">Registered business name</option><option value="limited-company">Limited company</option><option value="not-sure">Not sure</option></select></label>
+          <label className="block text-sm font-semibold">Main activity<select className="field mt-1.5 h-11" value={taxProfile.activity || ''} onChange={(event) => setTaxProfile((p) => ({ ...p, activity: event.target.value }))}><option value="">Choose one</option><option value="retail-trading">Retail / trading</option><option value="agriculture">Agriculture</option><option value="services">Services</option><option value="consultancy">Consultancy</option><option value="other">Other</option></select></label>
+          <label className="block text-sm font-semibold">VAT registration status<select className="field mt-1.5 h-11" value={typeof taxProfile.vatRegistered === 'boolean' ? String(taxProfile.vatRegistered) : ''} onChange={(event) => setTaxProfile((p) => ({ ...p, vatRegistered: event.target.value === '' ? null : event.target.value === 'true' }))}><option value="">Choose one</option><option value="true">VAT registered</option><option value="false">Not VAT registered</option></select></label>
+          <p className="flex gap-2 text-xs leading-5 text-ink-muted"><ShieldCheck size={15} className="mt-0.5 shrink-0" /> AI may organize records, but it cannot alter calculations. Your confirmation is required before a draft changes the ledger.</p>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

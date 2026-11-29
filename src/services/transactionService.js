@@ -1,5 +1,7 @@
 import api from './api';
 import { config } from '../config';
+import { supabase } from './supabaseClient';
+import { extractTransactions } from '../utils/mockExtraction';
 
 /**
  * Adapter between whatever the backend returns and the shape the UI uses.
@@ -18,7 +20,18 @@ export function normalizeTransaction(raw) {
     date: raw.date,
     confidence: raw.confidence ?? null, // 0..1 or null
     entryId: raw.entryId ?? raw.entry_id ?? null,
+    entryKind: raw.entryKind ?? raw.entry_kind ?? 'sale',
+    sourceType: raw.sourceType ?? raw.source_type ?? 'manual',
+    paymentStatus: raw.paymentStatus ?? raw.payment_status ?? 'cash',
+    standardRated: Boolean(raw.standardRated ?? raw.standard_rated),
+    inputVatEligible: Boolean(raw.inputVatEligible ?? raw.input_vat_eligible),
+    smartInvoiceStatus: raw.smartInvoiceStatus ?? raw.smart_invoice_status ?? 'unknown',
+    smartInvoiceRef: raw.smartInvoiceRef ?? raw.smart_invoice_ref ?? null,
+    supplierTpin: raw.supplierTpin ?? raw.supplier_tpin ?? null,
     source: raw.source ?? raw.original_text ?? null,
+    sourceText: raw.sourceText ?? raw.source_text ?? raw.source ?? raw.original_text ?? null,
+    explanation: raw.explanation ?? raw.rationale ?? null,
+    classificationNeedsReview: Boolean(raw.classificationNeedsReview || /classification pending:/i.test(raw.taxReason ?? raw.tax_reason ?? '')),
     taxable: raw.taxable ?? null, // 'taxable' | 'not_taxable' | 'unsure' | null (not classified)
     taxReason: raw.taxReason ?? raw.tax_reason ?? null,
     synthetic: Boolean(raw.synthetic),
@@ -26,30 +39,76 @@ export function normalizeTransaction(raw) {
   };
 }
 
+async function ownerId() {
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data?.user?.id) throw new Error('Your secure session expired. Sign in again.');
+  return data.user.id;
+}
+
+async function resolve(query) {
+  const { data, error } = await query;
+  if (error) throw new Error(error.message || 'Could not save this record.');
+  return data;
+}
+
+const liveLedger = {
+  async listBusinesses() {
+    const id = await ownerId();
+    const row = await resolve(supabase.from('business_profiles').select('profile,completed').eq('user_id', id).maybeSingle());
+    return row?.completed && row.profile ? [{ id, name: row.profile.businessName || 'My business', kind: row.profile.businessType || 'business', profile: row.profile }] : [];
+  },
+  async getTransactions({ businessId }) {
+    const rows = await resolve(supabase.from('business_entries').select('*').eq('user_id', businessId).order('transaction_date', { ascending: false }).limit(2000));
+    return rows.map((row) => normalizeTransaction({ ...row, date: row.transaction_date, business_id: row.user_id }));
+  },
+  async submitEntry({ businessId, text, sourceType = 'text', sourceDate }) {
+    const parsed = extractTransactions(String(text));
+    if (!parsed.transactions.length) throw new Error('No amount found. Include a Kwacha amount, for example “sold tomatoes K120”.');
+    const groupId = crypto.randomUUID();
+    const rows = parsed.transactions.map((item) => ({
+      user_id: businessId, entry_group_id: groupId, type: item.type, entry_kind: item.entryKind || (item.type === 'income' ? 'sale' : 'expense'),
+      category: item.category, description: item.description, amount: item.amount, transaction_date: sourceDate || item.date,
+      status: 'pending', confidence: item.confidence, source_type: sourceType, source_text: String(text).slice(0, 4000), payment_status: item.paymentStatus || 'cash',
+      taxable: item.taxable ?? null, tax_reason: item.taxReason ?? null,
+    }));
+    const saved = await resolve(supabase.from('business_entries').insert(rows).select('*'));
+    return { entryId: groupId, text, transactions: saved.map((row, index) => normalizeTransaction({ ...row, date: row.transaction_date, business_id: row.user_id, explanation: parsed.transactions[index]?.explanation })) };
+  },
+  async updateTransaction(id, patch) {
+    const uid = await ownerId();
+    const names = { date: 'transaction_date', entryKind: 'entry_kind', sourceType: 'source_type', paymentStatus: 'payment_status', smartInvoiceStatus: 'smart_invoice_status', smartInvoiceRef: 'smart_invoice_ref', supplierTpin: 'supplier_tpin', standardRated: 'standard_rated', inputVatEligible: 'input_vat_eligible', taxReason: 'tax_reason', confirmedAt: 'confirmed_at' };
+    const row = Object.fromEntries(Object.entries(patch).map(([key, value]) => [names[key] || key, value]));
+    const saved = await resolve(supabase.from('business_entries').update(row).eq('id', id).eq('user_id', uid).select('*').single());
+    return normalizeTransaction({ ...saved, date: saved.transaction_date, business_id: saved.user_id });
+  },
+  async confirmTransaction(id, patch = {}) { return this.updateTransaction(id, { ...patch, status: 'confirmed', confirmedAt: new Date().toISOString() }); },
+  async rejectTransaction(id) { return this.updateTransaction(id, { status: 'rejected' }); },
+};
+
 export const transactionService = {
-  listBusinesses: () => api.listBusinesses(),
+  listBusinesses: () => config.useMockData ? api.listBusinesses() : liveLedger.listBusinesses(),
 
   async list(businessId) {
-    const rows = await api.getTransactions({ businessId });
+    const rows = config.useMockData ? await api.getTransactions({ businessId }) : await liveLedger.getTransactions({ businessId });
     return rows.map(normalizeTransaction);
   },
 
   /** Submit a free-text business entry; resolves with extracted, still-pending transactions. */
-  async submitEntry({ businessId, text }) {
-    const res = await api.submitEntry({ businessId, text });
+  async submitEntry({ businessId, text, sourceType = 'text', sourceDate }) {
+    const res = config.useMockData ? await api.submitEntry({ businessId, text }) : await liveLedger.submitEntry({ businessId, text, sourceType, sourceDate });
     return { entryId: res.entryId ?? res.entry_id, text: res.text ?? text, transactions: (res.transactions || []).map(normalizeTransaction) };
   },
 
   async update(id, patch) {
-    return normalizeTransaction(await api.updateTransaction(id, patch));
+    return normalizeTransaction(config.useMockData ? await api.updateTransaction(id, patch) : await liveLedger.updateTransaction(id, patch));
   },
 
   async confirm(id, patch) {
-    return normalizeTransaction(await api.confirmTransaction(id, patch));
+    return normalizeTransaction(config.useMockData ? await api.confirmTransaction(id, patch) : await liveLedger.confirmTransaction(id, patch));
   },
 
   async reject(id) {
-    return normalizeTransaction(await api.rejectTransaction(id));
+    return normalizeTransaction(config.useMockData ? await api.rejectTransaction(id) : await liveLedger.rejectTransaction(id));
   },
 
   resetDemo() {

@@ -1,5 +1,6 @@
 import api from './api';
 import { saveBlob } from '../utils/download';
+import { buildFinancialReportPdf, buildTaxReportPdf } from '../utils/reportPdf';
 
 /**
  * INTEGRATION POINT FOR DEV B'S PDF GENERATORS
@@ -35,5 +36,19 @@ export async function downloadReport(kind, params) {
   return result.filename;
 }
 
-export const downloadFinancialReport = (params) => downloadReport(REPORT_KINDS.financial, params);
-export const downloadTaxReport = (params) => downloadReport(REPORT_KINDS.tax, params);
+export async function downloadFinancialReport(params) {
+  if (params?.dashboard && params?.business) {
+    const filename = `zedbiz-financial-report-${params.businessId || 'business'}-${params.period || 'all'}.pdf`;
+    saveBlob(buildFinancialReportPdf(params.business, params.dashboard), filename);
+    return filename;
+  }
+  return downloadReport(REPORT_KINDS.financial, params);
+}
+export async function downloadTaxReport(params) {
+  if (params?.tax && params?.business) {
+    const filename = `zedbiz-tax-conversation-brief-${params.businessId || 'business'}.pdf`;
+    saveBlob(buildTaxReportPdf(params.business, params.tax), filename);
+    return filename;
+  }
+  return downloadReport(REPORT_KINDS.tax, params);
+}

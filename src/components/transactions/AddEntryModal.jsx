@@ -9,8 +9,8 @@ export default function AddEntryModal({ open, onClose }) {
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  async function handleSubmit(text) {
-    const result = await submitEntry(text);
+  async function handleSubmit(text, meta) {
+    const result = await submitEntry(text, meta);
     const count = result.transactions.length;
     toast(`${count} ${count === 1 ? 'entry is' : 'entries are'} ready for your review.`);
     onClose();

@@ -1,8 +1,9 @@
-import { FileText, Landmark, LayoutDashboard, ReceiptText } from 'lucide-react';
+import { Boxes, FileText, Landmark, LayoutDashboard, ReceiptText } from 'lucide-react';
 
 export const NAV_ITEMS = [
-  { to: '/app/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/app/transactions', label: 'Transactions', icon: ReceiptText, badge: true },
-  { to: '/app/tax', label: 'Tax position', icon: Landmark },
-  { to: '/app/reports', label: 'Reports', icon: FileText },
+  { to: '/app/dashboard', label: 'Today', icon: LayoutDashboard },
+  { to: '/app/transactions', label: 'Records', icon: ReceiptText, badge: true },
+  { to: '/app/stock-credit', label: 'Stock & credit', icon: Boxes },
+  { to: '/app/tax', label: 'Tax', icon: Landmark },
+  { to: '/app/reports', label: 'Insights', icon: FileText },
 ];

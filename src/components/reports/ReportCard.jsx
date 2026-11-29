@@ -5,6 +5,7 @@ import Button from '../common/Button';
 import Card from '../common/Card';
 import { Skeleton } from '../common/States';
 import { useToast } from '../../context/ToastContext';
+import { config } from '../../config';
 
 /**
  * One downloadable report. `onDownload` returns a promise (see services/reportService.js);
@@ -49,7 +50,7 @@ export default function ReportCard({ icon: Icon, title, description, periodContr
           <p className="text-[13px] font-bold">Preview</p>
           <div className="flex gap-1.5">
             {illustrative && <Badge tone="amber">Illustrative</Badge>}
-            <Badge tone={previewError ? 'danger' : 'success'}>{previewError ? 'Unavailable' : 'Ready · demo'}</Badge>
+            <Badge tone={previewError ? 'danger' : 'success'}>{previewError ? 'Unavailable' : config.useMockData ? 'Ready · synthetic' : 'Ready · confirmed records'}</Badge>
           </div>
         </div>
         {previewLoading ? (
@@ -62,7 +63,7 @@ export default function ReportCard({ icon: Icon, title, description, periodContr
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-5">
-        <p className="text-xs text-ink-muted">PDF · demo layout, synthetic data</p>
+        <p className="text-xs text-ink-muted">PDF conversation brief · illustrative only</p>
         <Button icon={Download} loading={busy} disabled={previewLoading || Boolean(previewError)} onClick={handleDownload}>Download PDF</Button>
       </div>
     </Card>

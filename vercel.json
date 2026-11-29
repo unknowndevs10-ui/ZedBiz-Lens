@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/app/:path*", "destination": "/" },
+    { "source": "/auth", "destination": "/" },
+    { "source": "/setup", "destination": "/" },
+    { "source": "/preparing", "destination": "/" }
+  ]
+}

@@ -10,6 +10,7 @@ export default function EntryReviewGroup({ source, items, onConfirm, onEdit, onR
   const [busy, setBusy] = useState(null);
   const income = items.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
   const expense = items.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+  const hasUnclassified = items.some((t) => t.classificationNeedsReview);
 
   async function bulk(kind, action) {
     setBusy(kind);
@@ -41,7 +42,8 @@ export default function EntryReviewGroup({ source, items, onConfirm, onEdit, onR
       </div>
       {items.length > 1 && (
         <div className="flex flex-wrap gap-2 border-t border-line bg-surface/60 px-4 py-3 sm:px-5">
-          <Button size="sm" icon={CheckCheck} loading={busy === 'all'} disabled={Boolean(busy)} onClick={() => bulk('all', onConfirmAll)}>Confirm all {items.length}</Button>
+          <Button size="sm" icon={CheckCheck} loading={busy === 'all'} disabled={Boolean(busy) || hasUnclassified} onClick={() => bulk('all', onConfirmAll)}>Confirm all {items.length}</Button>
+          {hasUnclassified && <p role="status" className="self-center text-xs text-ink-muted">Edit every item marked “Needs classification” before confirming the group.</p>}
           <Button size="sm" variant="danger" loading={busy === 'none'} disabled={Boolean(busy)} onClick={() => bulk('none', onRejectAll)}>Reject all</Button>
         </div>
       )}

@@ -1,0 +1,14 @@
+{
+  "id": "/",
+  "name": "ZedBiz Lens",
+  "short_name": "ZedBiz",
+  "description": "A mobile-first business records and financial readiness workspace for Zambia.",
+  "start_url": "/app/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0E1314",
+  "theme_color": "#0E1314",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

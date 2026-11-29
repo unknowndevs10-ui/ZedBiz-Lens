@@ -9,6 +9,7 @@ import Modal from '../common/Modal';
 import Button from '../common/Button';
 import ErrorBoundary from '../common/ErrorBoundary';
 import { LoadingState } from '../common/States';
+import ConnectionNotice from './ConnectionNotice';
 import AddEntryModal from '../transactions/AddEntryModal';
 import { useData } from '../../context/DataContext';
 import { useToast } from '../../context/ToastContext';
@@ -36,11 +37,12 @@ export default function AppShell() {
   return (
     <div className="min-h-screen">
       <DemoBanner />
+      <ConnectionNotice />
       <Topbar />
       <div className="flex">
         <Sidebar onAddEntry={() => setAddOpen(true)} onReset={() => setResetOpen(true)} />
-        <main className="min-w-0 flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8">
-          <div className="mx-auto max-w-6xl">
+        <main id="main-content" className="min-w-0 flex-1 px-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-7 lg:px-10 lg:pb-12 lg:pt-8">
+          <div className="mx-auto w-full max-w-7xl">
             <ErrorBoundary>
               <Suspense fallback={<LoadingState label="Loading page" />}>
                 <Outlet context={{ openAddEntry: () => setAddOpen(true) }} />
