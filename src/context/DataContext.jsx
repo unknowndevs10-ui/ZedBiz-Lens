@@ -39,6 +39,10 @@ export function DataProvider({ children }) {
     setStatus('loading');
     setError(null);
     try {
+      if (!config.useMockData && typeof navigator !== 'undefined' && navigator.onLine) {
+        // A failed sync must not prevent the user from seeing current records.
+        await transactionService.syncQueued().catch(() => ({ synced: 0 }));
+      }
       const [list, businessList] = await Promise.all([transactionService.list(businessId), transactionService.listBusinesses()]);
       if (request !== requestRef.current) return;
       setBusinesses(businessList);
@@ -65,6 +69,13 @@ export function DataProvider({ children }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (config.useMockData || !user?.id) return undefined;
+    const syncWhenOnline = () => { if (navigator.onLine) load(); };
+    window.addEventListener('online', syncWhenOnline);
+    return () => window.removeEventListener('online', syncWhenOnline);
+  }, [load, user?.id]);
 
   const setBusinessId = useCallback((id) => {
     try {
@@ -142,6 +153,7 @@ export function DataProvider({ children }) {
 
   const value = useMemo(() => {
     const pendingCount = transactions.filter((t) => t.status === 'pending').length;
+    const pendingSyncCount = transactions.filter((t) => t.localOnly).length;
     return {
       businesses,
       business: businesses.find((b) => b.id === businessId) || null,
@@ -149,6 +161,7 @@ export function DataProvider({ children }) {
       setBusinessId,
       transactions,
       pendingCount,
+      pendingSyncCount,
       status,
       error,
       version,
@@ -171,3 +184,4 @@ export function useData() {
   if (!ctx) throw new Error('useData must be used inside <DataProvider>');
   return ctx;
 }
+

@@ -12,7 +12,9 @@ export default function AddEntryModal({ open, onClose }) {
   async function handleSubmit(text, meta) {
     const result = await submitEntry(text, meta);
     const count = result.transactions.length;
-    toast(`${count} ${count === 1 ? 'entry is' : 'entries are'} ready for your review.`);
+    toast(result.queuedOffline
+      ? `${count} ${count === 1 ? 'draft is' : 'drafts are'} saved on this device. They will sync when you reconnect.`
+      : `${count} ${count === 1 ? 'entry is' : 'entries are'} ready for your review.`);
     onClose();
     navigate('/app/transactions');
   }
@@ -23,3 +25,4 @@ export default function AddEntryModal({ open, onClose }) {
     </Modal>
   );
 }
+

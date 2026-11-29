@@ -14,7 +14,7 @@ const statusItems = [
   { done: false, title: 'Zambian forecasting model', detail: 'The UK retail XGBoost experiment is research-only and is not used for local financial decisions.' },
   { done: false, title: 'Zamtel and ZRA integrations', detail: 'USSD, SMS, Smart Invoice and institutional APIs are not connected in this build.' },
   { done: false, title: 'Stock counts and debt settlement reconciliation', detail: 'The current view shows categorized stock spend and credit sales, not on-hand quantities or reconciled repayments.' },
-  { done: false, title: 'Offline cloud sync', detail: 'The app shell can reopen offline. Signed-in Supabase reads and writes need connectivity; queued cloud synchronization is not implemented.' },
+  { done: true, title: 'Offline draft capture', detail: 'Text, voice-transcribed and receipt-derived entries can queue on this device while disconnected, then sync with stable IDs when connectivity returns. They remain pending until you review and confirm them. Workspace and cloud ledger reads still require connectivity.' },
 ];
 
 export default function ScopePage() {
@@ -25,3 +25,4 @@ export default function ScopePage() {
     <Card className="flex gap-3 p-4 sm:p-5"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand" /><p className="text-sm leading-6 text-ink-muted">ZedBiz Lens is not a tax filing service and does not claim to represent ZRA or Zamtel. Estimates are illustrative; review tax rules with Finance before relying on them.</p></Card>
   </div>;
 }
+

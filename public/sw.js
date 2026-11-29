@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zedbiz-shell-v1';
+const CACHE_NAME = 'zedbiz-shell-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(['/', '/manifest.webmanifest', '/favicon.svg'])));
@@ -17,7 +17,12 @@ self.addEventListener('fetch', (event) => {
   // User records, auth, and API responses are never cached by the app shell worker.
   if (/\/(auth|rest|functions)\/v1\//.test(url.pathname) || /\/api\//.test(url.pathname)) return;
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.match('/')));
+    event.respondWith(fetch(request).then((response) => {
+      if (response.ok && response.headers.get('content-type')?.includes('text/html')) {
+        caches.open(CACHE_NAME).then((cache) => cache.put('/', response.clone()));
+      }
+      return response;
+    }).catch(async () => (await caches.match(request)) || caches.match('/')));
     return;
   }
   if (!['script', 'style', 'font', 'image'].includes(request.destination)) return;
@@ -26,3 +31,4 @@ self.addEventListener('fetch', (event) => {
     return response;
   })));
 });
+

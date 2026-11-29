@@ -2,6 +2,7 @@ import api from './api';
 import { config } from '../config';
 import { supabase } from './supabaseClient';
 import { extractTransactions } from '../utils/mockExtraction';
+import { getQueuedEntryDrafts, isConnectivityFailure, queueEntryDrafts, removeQueuedEntryDrafts } from './offlineQueue';
 
 /**
  * Adapter between whatever the backend returns and the shape the UI uses.
@@ -17,7 +18,7 @@ export function normalizeTransaction(raw) {
     category: raw.category,
     description: raw.description,
     amount: Number(raw.amount),
-    date: raw.date,
+    date: raw.date ?? raw.transaction_date,
     confidence: raw.confidence ?? null, // 0..1 or null
     entryId: raw.entryId ?? raw.entry_id ?? null,
     entryKind: raw.entryKind ?? raw.entry_kind ?? 'sale',
@@ -36,6 +37,8 @@ export function normalizeTransaction(raw) {
     taxable: raw.taxable ?? null, // 'taxable' | 'not_taxable' | 'unsure' | null (not classified)
     taxReason: raw.taxReason ?? raw.tax_reason ?? null,
     synthetic: Boolean(raw.synthetic),
+    localOnly: Boolean(raw.localOnly),
+    syncState: raw.syncState ?? (raw.localOnly ? 'waiting' : 'synced'),
     createdAt: raw.createdAt ?? raw.created_at ?? null,
   };
 }
@@ -67,14 +70,32 @@ const liveLedger = {
     if (!parsed.transactions.length) throw new Error('No amount found. Include a Kwacha amount, for example “sold tomatoes K120”.');
     const groupId = crypto.randomUUID();
     const rows = parsed.transactions.map((item) => ({
-      user_id: businessId, entry_group_id: groupId, type: item.type, entry_kind: item.entryKind || (item.type === 'income' ? 'sale' : 'expense'),
+      id: crypto.randomUUID(), user_id: businessId, entry_group_id: groupId, type: item.type, entry_kind: item.entryKind || (item.type === 'income' ? 'sale' : 'expense'),
       category: item.category, description: item.description, amount: item.amount, transaction_date: sourceDate || item.date,
       status: 'pending', confidence: item.confidence, source_type: sourceType, source_text: String(text).slice(0, 4000), payment_status: item.paymentStatus || 'cash',
       receipt_data: sourceType === 'receipt' ? receiptData ?? null : null,
       taxable: item.taxable ?? null, tax_reason: item.taxReason ?? null,
     }));
-    const saved = await resolve(supabase.from('business_entries').insert(rows).select('*'));
-    return { entryId: groupId, text, transactions: saved.map((row, index) => normalizeTransaction({ ...row, date: row.transaction_date, business_id: row.user_id, explanation: parsed.transactions[index]?.explanation })) };
+    try {
+      // Stable row IDs make retries after a lost response idempotent.
+      const saved = await resolve(supabase.from('business_entries').upsert(rows, { onConflict: 'id' }).select('*'));
+      return { entryId: groupId, text, queuedOffline: false, transactions: saved.map((row, index) => normalizeTransaction({ ...row, date: row.transaction_date, business_id: row.user_id, explanation: parsed.transactions[index]?.explanation })) };
+    } catch (error) {
+      if (!isConnectivityFailure(error)) throw error;
+      await queueEntryDrafts(businessId, rows);
+      return { entryId: groupId, text, queuedOffline: true, transactions: rows.map((row, index) => normalizeTransaction({ ...row, date: row.transaction_date, business_id: row.user_id, explanation: parsed.transactions[index]?.explanation, localOnly: true, syncState: 'waiting' })) };
+    }
+  },
+  queuedEntryDrafts(userId) { return getQueuedEntryDrafts(userId); },
+  async syncQueuedEntryDrafts() {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return { synced: 0 };
+    const id = await ownerId();
+    const drafts = await getQueuedEntryDrafts(id);
+    if (!drafts.length) return { synced: 0 };
+    const rows = drafts.map(({ localOnly, syncState, ...row }) => row);
+    const saved = await resolve(supabase.from('business_entries').upsert(rows, { onConflict: 'id' }).select('id'));
+    await removeQueuedEntryDrafts(id, saved.map((row) => row.id));
+    return { synced: saved.length };
   },
   async updateTransaction(id, patch) {
     const uid = await ownerId();
@@ -92,13 +113,24 @@ export const transactionService = {
 
   async list(businessId) {
     const rows = config.useMockData ? await api.getTransactions({ businessId }) : await liveLedger.getTransactions({ businessId });
-    return rows.map(normalizeTransaction);
+    const normalized = rows.map(normalizeTransaction);
+    if (config.useMockData) return normalized;
+    let queued = [];
+    try {
+      queued = (await liveLedger.queuedEntryDrafts(businessId)).map(normalizeTransaction);
+    } catch {
+      // IndexedDB may be unavailable in private browsing or a restricted browser.
+      // Cloud records remain usable; a new offline capture will report the storage error.
+    }
+    const knownIds = new Set(normalized.map((row) => row.id));
+    return [...normalized, ...queued.filter((row) => !knownIds.has(row.id))]
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   },
 
   /** Submit a free-text business entry; resolves with extracted, still-pending transactions. */
   async submitEntry({ businessId, text, sourceType = 'text', sourceDate, receiptData }) {
     const res = config.useMockData ? await api.submitEntry({ businessId, text, sourceType, sourceDate, receiptData }) : await liveLedger.submitEntry({ businessId, text, sourceType, sourceDate, receiptData });
-    return { entryId: res.entryId ?? res.entry_id, text: res.text ?? text, transactions: (res.transactions || []).map(normalizeTransaction) };
+    return { entryId: res.entryId ?? res.entry_id, text: res.text ?? text, queuedOffline: Boolean(res.queuedOffline), transactions: (res.transactions || []).map(normalizeTransaction) };
   },
 
   async update(id, patch) {
@@ -113,8 +145,14 @@ export const transactionService = {
     return normalizeTransaction(config.useMockData ? await api.rejectTransaction(id) : await liveLedger.rejectTransaction(id));
   },
 
+  syncQueued() {
+    if (config.useMockData) return Promise.resolve({ synced: 0 });
+    return liveLedger.syncQueuedEntryDrafts();
+  },
+
   resetDemo() {
     if (!config.useMockData) return Promise.reject(new Error('Resetting demo data is only available in mock mode.'));
     return api.resetDemoData();
   },
 };
+
