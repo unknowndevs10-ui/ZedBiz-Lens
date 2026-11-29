@@ -41,7 +41,7 @@ export function DataProvider({ children }) {
     try {
       if (!config.useMockData && typeof navigator !== 'undefined' && navigator.onLine) {
         // A failed sync must not prevent the user from seeing current records.
-        await transactionService.syncQueued().catch(() => ({ synced: 0 }));
+        await transactionService.syncQueued(user?.id).catch(() => ({ synced: 0 }));
       }
       const [list, businessList] = await Promise.all([transactionService.list(businessId), transactionService.listBusinesses()]);
       if (request !== requestRef.current) return;

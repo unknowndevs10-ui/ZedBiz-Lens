@@ -87,11 +87,13 @@ const liveLedger = {
     }
   },
   queuedEntryDrafts(userId) { return getQueuedEntryDrafts(userId); },
-  async syncQueuedEntryDrafts() {
+  async syncQueuedEntryDrafts(expectedUserId) {
     if (typeof navigator !== 'undefined' && !navigator.onLine) return { synced: 0 };
-    const id = await ownerId();
+    const id = expectedUserId || await ownerId();
     const drafts = await getQueuedEntryDrafts(id);
     if (!drafts.length) return { synced: 0 };
+    const authenticatedId = await ownerId();
+    if (authenticatedId !== id) throw new Error('Sign in to the account that created these offline drafts before syncing them.');
     const rows = drafts.map(({ localOnly, syncState, ...row }) => row);
     const saved = await resolve(supabase.from('business_entries').upsert(rows, { onConflict: 'id' }).select('id'));
     await removeQueuedEntryDrafts(id, saved.map((row) => row.id));
@@ -145,9 +147,9 @@ export const transactionService = {
     return normalizeTransaction(config.useMockData ? await api.rejectTransaction(id) : await liveLedger.rejectTransaction(id));
   },
 
-  syncQueued() {
+  syncQueued(userId) {
     if (config.useMockData) return Promise.resolve({ synced: 0 });
-    return liveLedger.syncQueuedEntryDrafts();
+    return liveLedger.syncQueuedEntryDrafts(userId);
   },
 
   resetDemo() {
