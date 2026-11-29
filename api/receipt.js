@@ -2,6 +2,12 @@ import { createClient } from '@supabase/supabase-js';
 
 const MAX_BASE64_LENGTH = 3_200_000;
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+function getGeminiModel() {
+  const configured = process.env.GEMINI_MODEL?.trim();
+  return configured && !/^gemini-2\.5-/i.test(configured) ? configured : DEFAULT_GEMINI_MODEL;
+}
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -46,8 +52,9 @@ export default async function handler(req, res) {
     required: ['merchant', 'transaction_date', 'total_amount', 'currency', 'items', 'uncertain_fields', 'confidence'],
   };
 
+  const model = getGeminiModel();
   try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(process.env.GEMINI_MODEL || 'gemini-2.5-flash')}:generateContent`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': modelKey },
       body: JSON.stringify({
@@ -60,7 +67,14 @@ export default async function handler(req, res) {
       signal: AbortSignal.timeout(25000),
     });
     const payload = await response.json();
-    if (!response.ok) return res.status(502).json({ error: 'Receipt analysis service could not process this image. You can enter it manually.' });
+    if (!response.ok) {
+      const upstreamCode = String(payload.error?.status || 'unknown').slice(0, 40);
+      console.error('Gemini receipt request failed', { status: response.status, code: upstreamCode, model });
+      if (response.status === 429) return res.status(503).json({ error: 'Gemini is temporarily rate-limited. Wait a minute and try again, or enter the receipt manually.' });
+      if (response.status === 401 || response.status === 403) return res.status(503).json({ error: 'The Gemini connection needs an administrator update. You can enter the receipt manually.' });
+      if (response.status === 400 || response.status === 404) return res.status(503).json({ error: 'The Gemini model configuration needs an administrator update. You can enter the receipt manually.' });
+      return res.status(503).json({ error: 'Gemini is temporarily unavailable. You can enter the receipt manually.' });
+    }
     const raw = payload.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('');
     if (!raw) return res.status(502).json({ error: 'No readable receipt fields were returned. Enter the record manually.' });
     const result = JSON.parse(raw);
@@ -92,3 +106,4 @@ function finiteOptional(value) {
   const number = Number(value);
   return Number.isFinite(number) && number >= 0 && number <= 1_000_000_000 ? number : null;
 }
+
