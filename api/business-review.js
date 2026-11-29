@@ -2,6 +2,14 @@ import { createClient } from '@supabase/supabase-js';
 
 const CATEGORIES = new Set(['Stock purchases', 'Transport', 'Utilities', 'Rent', 'Wages', 'Marketing', 'Other']);
 const LANGUAGE_NAMES = { en: 'English', bem: 'Bemba', nya: 'Nyanja' };
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+function getGeminiModel() {
+  const configured = process.env.GEMINI_MODEL?.trim();
+  // Gemini 2.5 Flash is now legacy/restricted; keep old Vercel env values from
+  // silently pinning the business manager to an unavailable model.
+  return configured && !/^gemini-2\.5-/i.test(configured) ? configured : DEFAULT_GEMINI_MODEL;
+}
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -100,8 +108,9 @@ export default async function handler(req, res) {
     }, required: ['area', 'headline', 'observation', 'next_step', 'evidence_key'] } } }, required: ['recommendations'],
   };
 
+  const model = getGeminiModel();
   try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(process.env.GEMINI_MODEL || 'gemini-2.5-flash')}:generateContent`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': modelKey },
       body: JSON.stringify({
@@ -111,7 +120,14 @@ export default async function handler(req, res) {
       signal: AbortSignal.timeout(20000),
     });
     const payload = await response.json();
-    if (!response.ok) return res.status(502).json({ error: 'The business manager could not complete its review. Try again later.' });
+    if (!response.ok) {
+      const upstreamCode = String(payload.error?.status || 'unknown').slice(0, 40);
+      console.error('Gemini business review request failed', { status: response.status, code: upstreamCode, model });
+      if (response.status === 429) return res.status(503).json({ error: 'Gemini is temporarily rate-limited. Wait a minute and try again.' });
+      if (response.status === 401 || response.status === 403) return res.status(503).json({ error: 'The Gemini connection needs an administrator update. Your records are safe; try again later.' });
+      if (response.status === 400 || response.status === 404) return res.status(503).json({ error: 'The Gemini model configuration needs an administrator update. Your records are safe.' });
+      return res.status(503).json({ error: 'Gemini is temporarily unavailable. Your records are safe; try again shortly.' });
+    }
     const raw = payload.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('');
     if (!raw) return res.status(502).json({ error: 'The business manager returned no recommendations. Try again later.' });
     const parsed = JSON.parse(raw);
@@ -134,3 +150,4 @@ export default async function handler(req, res) {
     return res.status(502).json({ error: 'The business manager timed out or returned unreadable advice. Try again later.' });
   }
 }
+
