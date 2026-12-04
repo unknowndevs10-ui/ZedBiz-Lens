@@ -3,7 +3,7 @@
 import { config } from '../config';
 import { BUSINESSES, generateSeedTransactions } from '../data/mockData';
 import { addDays, diffDays, todayISO } from '../utils/format';
-import { extractTransactions } from '../utils/mockExtraction';
+import { createBusinessDrafts } from './aiEngine';
 import { buildDashboard, buildTaxPosition } from '../utils/finance';
 import { buildFinancialReportPdf, buildTaxReportPdf } from '../utils/reportPdf';
 
@@ -81,14 +81,12 @@ export const mockApi = {
     return forBusiness(load(), businessId);
   },
 
-  async submitEntry({ businessId, text }) {
+  async submitEntry({ businessId, text, sourceType = 'text', sourceDate, receiptData }) {
     await wait(700); // pretend something is being processed
     const trimmed = String(text || '').trim();
     if (trimmed.length < 3) throw new Error('Type a few words about what happened in your business.');
-    const { transactions: extracted } = extractTransactions(trimmed);
-    if (!extracted.length) {
-      throw new Error('No amounts found. Include a Kwacha amount, for example "paid K100 for transport".');
-    }
+    const { drafts: extracted, message } = createBusinessDrafts({ text: trimmed, sourceType });
+    if (!extracted.length) throw new Error(message);
     const state = load();
     const entryId = `entry-${Date.now()}`;
     const createdAt = new Date().toISOString();
@@ -99,6 +97,9 @@ export const mockApi = {
       status: 'pending',
       entryId,
       source: trimmed,
+      sourceType,
+      date: sourceDate || item.date,
+      receiptData: sourceType === 'receipt' ? receiptData ?? null : null,
       synthetic: false,
       createdAt,
     }));
@@ -127,9 +128,10 @@ export const mockApi = {
     return buildDashboard(confirmedFor(load(), businessId), period);
   },
 
-  async getTaxPosition({ businessId }) {
+  async getTaxPosition({ businessId, profile = null }) {
     await wait();
-    return buildTaxPosition(confirmedFor(load(), businessId));
+    const syntheticProfile = BUSINESSES.find((business) => business.id === businessId)?.taxProfile || null;
+    return buildTaxPosition(confirmedFor(load(), businessId), profile || syntheticProfile);
   },
 
   async downloadFinancialReport({ businessId, period }) {

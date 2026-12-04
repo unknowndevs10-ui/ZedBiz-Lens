@@ -21,7 +21,8 @@ export default function Navbar() {
               {l.label}
             </a>
           ))}
-          <Button to="/app/dashboard" size="sm" className="ml-3">Open dashboard</Button>
+          <Button to="/auth" size="sm" variant="secondary" className="ml-3">Sign in</Button>
+          <Button to="/auth?mode=signup" size="sm" className="ml-2">Create workspace</Button>
         </nav>
         <button type="button" className="rounded-md p-2 text-ink focus-ring md:hidden" aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((v) => !v)}>
           {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -34,9 +35,10 @@ export default function Navbar() {
               {l.label}
             </a>
           ))}
-          <Button to="/app/dashboard" className="mt-2 w-full">Open dashboard</Button>
+          <div className="mt-2 grid grid-cols-2 gap-2"><Button to="/auth" variant="secondary">Sign in</Button><Button to="/auth?mode=signup">Create workspace</Button></div>
         </nav>
       )}
     </header>
   );
 }
+

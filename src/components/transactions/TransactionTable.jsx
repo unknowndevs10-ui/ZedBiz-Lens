@@ -2,6 +2,7 @@ import { Pencil } from 'lucide-react';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
 import { formatDate, formatKwacha } from '../../utils/format';
+import ReceiptSummary from './ReceiptSummary';
 
 const STATUS_TONE = { confirmed: 'success', pending: 'amber', rejected: 'danger' };
 const STATUS_LABEL = { confirmed: 'Confirmed', pending: 'Pending', rejected: 'Rejected' };
@@ -34,7 +35,7 @@ export default function TransactionTable({ transactions, onEdit }) {
           {transactions.map((tx) => (
             <tr key={tx.id} className="border-b border-line/70 last:border-0 hover:bg-surface/60">
               <td className="whitespace-nowrap px-5 py-3 text-ink-muted">{formatDate(tx.date)}</td>
-              <td className="px-3 py-3 font-semibold">{tx.description}</td>
+              <td className="px-3 py-3 font-semibold">{tx.description}<ReceiptSummary receiptData={tx.receiptData} /></td>
               <td className="px-3 py-3 text-ink-muted">{tx.category}</td>
               <td className="px-3 py-3"><Badge tone={STATUS_TONE[tx.status]}>{STATUS_LABEL[tx.status]}</Badge></td>
               <td className="px-3 py-3 text-right"><Amount tx={tx} /></td>
@@ -61,6 +62,7 @@ export default function TransactionTable({ transactions, onEdit }) {
               <span>{tx.category}</span>
               <Badge tone={STATUS_TONE[tx.status]} className="ml-auto">{STATUS_LABEL[tx.status]}</Badge>
             </div>
+            <ReceiptSummary receiptData={tx.receiptData} />
             {tx.status !== 'rejected' && (
               <Button size="sm" variant="secondary" icon={Pencil} className="mt-2.5" onClick={() => onEdit(tx)}>Edit</Button>
             )}

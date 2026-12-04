@@ -5,38 +5,56 @@
     "currency": "ZMW",
     "tax_year": 2026,
     "effective_from": "2026-01-01",
-    "last_verified": "2026-11-19",
-    "disclaimer": "Verify against current ZRA guidance and Practice Notes before filing. Rates and thresholds change with each national budget."
+    "last_verified": "2026-11-23",
+    "source_url": "https://www.zra.org.zm/tax-information/",
+    "disclaimer": "Illustrative tax-readiness estimates only. Verify current ZRA rules and Finance approval before filing. ZedBiz Lens does not file returns or connect to ZRA."
   },
   "turnover_tax": {
     "annual_ceiling": 5000000,
     "rate": 0.05,
     "nil_band_upper": 30000,
     "calculation_modes": {
-      "excess_only": "Rate applies only to turnover ABOVE nil_band_upper (2026 Budget treatment: 0% on first K30,000, 5% on K30,001 to K5,000,000).",
-      "total_turnover": "Rate applies to the ENTIRE turnover once turnover exceeds nil_band_upper (flat 5% of gross turnover, no nil band relief)."
+      "excess_only": "Illustrative alternative: 5% only on annualized turnover above K30,000.",
+      "total_turnover": "ZRA reference scenario: once annualized turnover exceeds K30,000, 5% of gross turnover up to K5,000,000."
     },
-    "default_mode": "excess_only",
+    "default_mode": "total_turnover",
+    "illustrative_modes_until_finance_signoff": ["excess_only", "total_turnover"],
+    "eligible_activities_for_demo_check": ["retail-trading", "agriculture"],
+    "activity_review_note": "Only retail/trading and agriculture are used for a positive demo check. Service, consultancy, and other activities need Finance/ZRA review before eligibility can be suggested.",
     "bands": [
       {"name": "Nil band", "from": 0, "to": 30000, "rate": 0.0},
       {"name": "Turnover tax band", "from": 30000, "to": 5000000, "rate": 0.05}
     ],
-    "above_ceiling_regime": "Income tax (company/individual) applies when annual turnover exceeds the ceiling",
+    "eligible_legal_forms": ["sole-trader", "registered-business-name"],
+    "excluded_activities": ["consultancy"],
+    "excluded_activities_note": "Certain professional and consultancy services are excluded. Confirm full eligibility with Finance/ZRA.",
+    "above_ceiling_regime": "Income tax regime review required when annual turnover exceeds the ceiling.",
     "no_expense_deductions": true,
-    "excluded_activities_note": "Certain professional/consultancy services are excluded by statute from turnover tax and taxed under income tax.",
-    "late_payment_penalty_per_month": 0.005,
-    "prior_year_reference": {
-      "2025": {"nil_band_upper": 12000, "annual_ceiling": 5000000, "rate": 0.05}
-    }
+    "late_payment_penalty_per_month": 0.005
   },
   "vat": {
     "standard_rate": 0.16,
+    "inclusive_vat_fraction": 0.13793103448275862,
     "registration_threshold_annual": 800000,
     "registration_threshold_quarterly": 200000,
-    "quarterly_threshold_note": "Sources differ: some treat K200,000 in any 3 months as triggering mandatory registration; ZRA brochure places it under voluntary registration. Treated here as a warning trigger.",
+    "quarterly_threshold_note": "Display as a watch marker; confirm statutory registration treatment with Finance/ZRA.",
     "voluntary_registration_floor": 400000,
     "registration_window_days": 30,
-    "overlap_note": "Businesses between K800,000 and K5,000,000 may need BOTH turnover tax and VAT registration."
+    "input_tax_requires_smart_invoice": true,
+    "overlap_note": "A business may have both VAT and turnover-tax obligations, subject to eligibility and supply rules."
+  },
+  "income_tax": {
+    "individual_annual_bands": [
+      {"from": 0, "to": 61200, "rate": 0.0},
+      {"from": 61200, "to": 85200, "rate": 0.2},
+      {"from": 85200, "to": 110400, "rate": 0.3},
+      {"from": 110400, "to": null, "rate": 0.37}
+    ],
+    "corporate_standard_rate": 0.3,
+    "corporate_agriculture_rate": 0.1,
+    "minimum_alternative_tax_rate": 0.01,
+    "minimum_alternative_tax_applies_to": ["limited-company"],
+    "minimum_alternative_tax_excludes_turnover_tax": true
   },
   "filing": {
     "turnover_tax_due_day_of_month": 14,

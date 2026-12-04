@@ -1,123 +1,95 @@
-# ZedBiz Lens – Frontend (Dev A)
+# ZedBiz Lens — UNKNOWNDEVS
 
-Business financial management for small businesses and informal traders in Zambia.
-React + Vite + Tailwind CSS, with Lucide icons and Recharts. The app runs **entirely on mock data** until the FastAPI backend is connected.
+ZedBiz Lens is a mobile-first business records and financial-readiness workspace for Zambian small businesses, market traders, and shops. It turns everyday notes into owner-reviewed ledger drafts, then uses confirmed records for financial summaries and illustrative tax-readiness estimates.
 
-> **DEMO MODE** – all business data is synthetic. Tax figures are illustrative placeholders pending Finance team approval. Nothing here is an official Zambian tax rate, tax advice or a compliance check.
+## Product workflow
 
-## Run it
+1. Create an account or sign in.
+2. Complete the guided owner and business profile before entering the workspace.
+3. Add a text or voice note in the words you use in your business.
+4. Review, edit, and explicitly confirm each extracted record.
+5. Confirmed records update the dashboard, stock-spend and credit view, and deterministic tax estimates.
+
+Pending AI-assisted drafts never change confirmed totals. Owners can correct or reject any draft.
+
+## Technology
+
+- React 18, Vite, Tailwind CSS, Recharts, Lucide, and Manrope.
+- Supabase Auth and Postgres for account profiles and an owner-scoped ledger protected by Row Level Security.
+- `tax_rules.json` plus `src/utils/taxEngine.js` for deterministic tax and accounting calculations. AI does not compute tax.
+- A small offline rule fallback in `src/services/aiEngine.js` for explainable text-to-draft capture. It is not a trained model.
+- An authenticated Gemini receipt extraction endpoint at `api/receipt.js`. It extracts reviewable purchase details only; it does not validate Smart Invoice status or compute tax. Images are not written to the ledger or object storage.
+- An on-demand Gemini business review that receives only 90-day aggregates after explicit consent and returns read-only, evidence-linked suggestions. It does not change records or compute tax.
+- A device-level Settings page with light/dark themes, reduced motion, larger text, and a local JSON business backup.
+- A PWA manifest and a service worker that caches the static app shell. The service worker does not cache authentication or ledger API responses.
+
+## Run locally
 
 Requires Node.js 18 or newer.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm run build      # production build in dist/
-npm run preview    # serve the production build locally
+npm run dev
+npm run build
+npm run preview
 ```
 
-`.env` is optional. Copy `.env.example` to `.env` to change settings.
+Copy `.env.example` to `.env.local` and add the Supabase project URL and publishable key to use authenticated storage. Never put a Supabase service-role key in a browser environment file.
 
-## Pages
+```dotenv
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+VITE_USE_MOCK_DATA=false
+```
 
-| Route | Page |
+When those values are absent, the app starts in clearly labelled synthetic demo mode and saves demo changes in this browser. Supabase OAuth providers and redirect URLs must also be configured in the Supabase dashboard before Google sign-in will work.
+
+## Main views
+
+| Route | Purpose |
 | --- | --- |
-| `/` | Landing page with the business entry box |
-| `/app/transactions` | Review extracted entries (confirm, edit, reject) and the full ledger |
-| `/app/dashboard` | Totals, revenue and expense chart, category breakdown, performance summary, recent transactions, period filters |
-| `/app/tax` | Illustrative tax position, VAT threshold progress, regime comparison, notifications, explanation of changes |
-| `/app/reports` | Business Financial Report and Tax Position Report with preview and PDF download |
+| `/` | Product landing page |
+| `/auth` | Sign in, account creation, Google OAuth, and password reset |
+| `/setup` | Required guided owner and business profile |
+| `/app/dashboard` | Daily financial overview from confirmed entries |
+| `/app/transactions` | Review, edit, confirm, reject, and inspect ledger entries |
+| `/app/stock-credit` | Stock-spend and recorded customer-credit overview |
+| `/app/tax` | Deterministic illustrative tax-readiness view and printable conversation brief |
+| `/app/reports` | Financial and tax report previews and PDF downloads |
+| `/app/account` | Account email, saved business profile, verification status, and profile editing |
 
-Try the flow: landing page → pick an example → **Process entry** → confirm lines → open **Dashboard** and see the numbers move. Use the business switcher (retail shop, hair salon, market trader) and **Reset demo data** in the sidebar.
+## Visual assets
 
-## Mock mode vs live mode
+- Market photography: [Unsplash market collection](https://unsplash.com/s/photos/nigerian-market), served as a resized image from the Unsplash CDN.
+- Neighborhood shop photography: [Unsplash shop photo](https://unsplash.com/photos/a-woman-sitting-at-a-counter-in-a-store-EOkN2pRjFsg), served as a resized image from the Unsplash CDN.
+- Photos are representative imagery, not ZedBiz customers or evidence of a Zambian deployment. Cards load images lazily and fall back to a local branded surface when unavailable. See the [Unsplash License](https://unsplash.com/license).
 
-One setting in `.env`:
+## Calculation boundaries
 
-```
-VITE_USE_MOCK_DATA=true
-VITE_API_BASE_URL=http://localhost:8000
-```
+The calculator reads confirmed entries only. It separates stock costs from operating expenses, excludes owner personal withdrawals from deductible costs, annualizes the selected record window, shows both requested Turnover Tax scenarios, tracks VAT threshold progress, and estimates VAT only when marked registered or the configured threshold is reached. Supplier input VAT requires a confirmed purchase flagged with a Smart Invoice status, reference, and supplier TPIN. Individual bands, company rates, and the minimum alternative tax floor are read from `tax_rules.json`.
 
-- `true` (default): `src/services/mockApi.js` serves everything from `localStorage`. No network.
-- `false`: `src/services/api.js` calls the FastAPI backend at `VITE_API_BASE_URL`.
+These are **illustrative estimates, not tax advice or a tax return**. Finance must review the mirrored rules and eligibility assumptions before relying on them. ZedBiz Lens does not file returns or connect to ZRA systems.
 
-Only `src/config.js` reads environment variables. Components never contain URLs.
+## AI, connectivity, and current limits
 
-## Connecting the real backend
+- Text parsing supports a small set of English and Zambian-market phrase cues. Its confidence and explanations are heuristic. Browser speech recognition depends on browser support and may use an external browser speech service.
+- Donut receipt extraction, locally validated Zambian XGBoost forecasting, and live Zamtel/ZRA integrations are not connected. The app does not claim those models are trained or validated.
+- Gemini receipt extraction and the on-demand business review are separate services, not Donut. They require `GEMINI_API_KEY`, Supabase server-side URL/publishable-key variables, and the receipt quota migrations. Receipt images are sent to Google Gemini only after explicit scan consent. The business review sends only 90-day aggregates after explicit review consent; names, contact details, notes and receipt photos are not sent. Both features share a limit of five Gemini requests per authenticated user and 100 requests total per Zambia-local day. Receipt extraction remains a pending draft for owner review; business recommendations are read-only suggestions. Bemba and Nyanja response options are experimental and need review by fluent local speakers.
+- In Supabase mode, new unconfirmed text/voice/receipt-derived drafts can be saved in this account-scoped browser's IndexedDB while disconnected and synced with stable IDs after reconnecting. They stay pending until the owner reviews and confirms them. Offline drafts are stored on the device (not encrypted by ZedBiz); protect shared devices and browser profiles. Workspace/profile and cloud-ledger reads still require connectivity. Only the static app shell is cached for offline reopening.
+- The stock view reports categorized stock spending, not quantities or inventory on hand. Credit sales are visible, but repayments and partial settlements are not reconciled yet.
+- The current XGBoost pilot was trained on UK retail data and failed to beat its seasonal-naive baseline. It is research-only and is not used for ZMW tax or financial calculations.
 
-The endpoint contract is **not final**. Everything that has to change is in four places:
+## Security notes
 
-1. `src/services/api.js` – `ENDPOINTS` (paths) and the `liveApi` request bodies and query names. All paths are placeholders.
-2. `src/services/transactionService.js` – `normalizeTransaction()` maps the backend transaction shape to the UI shape (already accepts camelCase and snake_case).
-3. `src/services/insightsService.js` – map the backend dashboard and tax responses to the shapes returned by `mockApi.js` (`buildDashboard`, `buildTaxPosition` in `src/utils/finance.js` document them).
-4. `src/services/reportService.js` – see below.
+- All browser database access uses the Supabase publishable key and the user's authenticated session.
+- `business_profiles` and `business_entries` use Row Level Security; ledger policies scope read/write access to `auth.uid()`.
+- Profile fields and ledger notes are user-provided data. Do not include sensitive data that is not needed for the demo.
+- Never use editable user metadata for authorization. Do not add a service-role key to frontend code or deploy-time `VITE_` variables.
+- Receipt requests require a verified Supabase access token. Gemini credentials are read only by the Vercel function from server environment variables. Apply all SQL migrations before enabling the receipt endpoint.
 
-Placeholder methods (same names in `mockApi.js` and `liveApi`): `submitEntry`, `getTransactions`, `updateTransaction`, `confirmTransaction`, `rejectTransaction`, `getDashboard`, `getTaxPosition`, `downloadFinancialReport`, `downloadTaxReport`, `listBusinesses`.
+## Deployment
 
-### Dev B's PDF generators
+This is a Vite single-page app. Hosting must rewrite workspace routes to `index.html`. Configure the three public Supabase environment values in the hosting provider, then deploy a preview first and verify sign-up, sign-in, profile completion, ledger isolation, entry confirmation, tax calculation, and PDF generation before promoting it.
 
-All report buttons call `downloadReport(kind, params)` in `src/services/reportService.js`. Two ways to connect:
+For authenticated Gemini receipt extraction, configure `GEMINI_API_KEY` as a **server-only** Vercel environment variable. The function also reads `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (or the existing `VITE_` equivalents). Do not prefix the Gemini key with `VITE_`. `npm run dev` does not run Vercel Functions; use `vercel dev` for local end-to-end receipt API work.
 
-- Backend generates the PDF: set mock mode off and point `ENDPOINTS.financialReport` / `ENDPOINTS.taxReport` at the endpoints. The response must be the PDF file.
-- Browser-side generator: register it once at start-up.
-
-```js
-import { registerPdfGenerator } from './services/reportService';
-registerPdfGenerator('financial', async ({ businessId, period }) => ({ blob, filename }));
-registerPdfGenerator('tax', async ({ businessId }) => ({ blob, filename }));
-```
-
-In demo mode the PDFs come from a tiny built-in writer (`src/utils/simplePdf.js`, `reportPdf.js`). They are placeholder layouts and contain no real tax calculations.
-
-## What is simulated
-
-- **Extraction** (`src/utils/mockExtraction.js`): a keyword and regex rule set, not an AI model. The UI labels it "Simulated extraction". Confidence values are a demo heuristic.
-- **Dashboard figures**: calculated in `src/utils/finance.js` from confirmed transactions. Gross profit = sales minus "Stock purchases". In live mode the backend owns these numbers.
-- **Tax figures**: all rates and the VAT threshold are placeholders in `src/data/taxDemo.js`. Replace with Finance-approved values or backend data.
-- **Synthetic history**: 120 days of data per demo business, generated in `src/data/mockData.js` and slid forward so it always ends today.
-
-## Taxable / not taxable labels
-
-Income entries carry `taxable: 'taxable' | 'not_taxable' | 'unsure'` and a short `taxReason`. In demo mode a placeholder keyword rule sets them (`classifyTaxable` in `src/utils/mockExtraction.js`). The user can override the label in the edit dialog. Income marked not taxable is left out of turnover on the Tax page, and "unsure" entries raise a tax notification. The real classifier should run in the FastAPI backend and return the same fields. See `CLAUDE.md` for rules for AI agents working on this repo.
-
-## Project structure
-
-```
-src/
-  components/
-    common/        Button, Card, Badge, Modal, Notification, States (loading/empty/error), form controls, PeriodFilter, Logo
-    layout/        AppShell, Sidebar, Topbar, MobileNav, Navbar, Footer, DemoBanner, BusinessSwitcher
-    landing/       Hero, ExampleLedger, Features, AudienceSection
-    transactions/  EntryBox, AddEntryModal, EditTransactionModal, TransactionCard, EntryReviewGroup, TransactionTable, ConfidenceMeter
-    dashboard/     StatCard, PerformanceSummary, RecentTransactions
-    charts/        RevenueExpenseChart, CategoryBreakdown
-    tax/           TaxProgress, RegimeComparison
-    reports/       ReportCard
-  context/         DataContext (business + transactions), ToastContext
-  hooks/           useAsync
-  pages/           LandingPage, TransactionsPage, DashboardPage, TaxPage, ReportsPage, NotFoundPage
-  services/        api.js, mockApi.js, transactionService.js, insightsService.js, reportService.js
-  utils/           format, finance, mockExtraction, simplePdf, reportPdf, download, theme
-  data/            mockData.js, taxDemo.js
-  styles/          index.css
-  config.js        App.jsx   main.jsx
-```
-
-## Design and accessibility notes
-
-- Palette from the approved brand: Teal `#1F6F6B`, Amber `#E0A84B`, Background `#F2F6F6`, Text `#1E2A2F`, Success `#2E7D4F`, Danger `#B83A3A`. Amber is only used as a fill with dark text.
-- Manrope is bundled through `@fontsource-variable/manrope` (no external font requests).
-- Mobile-first: bottom navigation on phones, sidebar from `lg`, tables become stacked rows below `md`, no horizontal scrolling.
-- Keyboard focus rings, labelled controls, dialog focus trapping, and `prefers-reduced-motion` are supported.
-- Pages load on demand and the charts library is a separate chunk to keep the first load light.
-
-## Single-page app hosting
-
-The app uses `BrowserRouter`. Static hosts need a fallback to `index.html` for unknown paths (on GitHub Pages, copy `index.html` to `404.html` or switch to `HashRouter` in `src/main.jsx`).
-
-## Not yet done
-
-- Authentication, real persistence and multi-user data.
-- Automated tests. The mock API and main user flow were checked with throwaway scripts, which are not included.
-- Verification on real devices and browsers. See the hand-off notes for what was and was not checked.

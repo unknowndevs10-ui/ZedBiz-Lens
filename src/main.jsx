@@ -6,17 +6,33 @@ import './styles/index.css';
 import App from './App';
 import { DataProvider } from './context/DataContext';
 import { ToastProvider } from './context/ToastContext';
+import { AuthProvider } from './context/AuthContext';
+import { applyPreferences, PreferencesProvider, readPreferences } from './context/PreferencesContext';
+
+applyPreferences(readPreferences());
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // The app remains usable when browser storage or service workers are unavailable.
+    });
+  });
+}
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
-      <ToastProvider>
-        <DataProvider>
-          <Suspense fallback={null}>
-            <App />
-          </Suspense>
-        </DataProvider>
-      </ToastProvider>
-    </BrowserRouter>
+    <PreferencesProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <ToastProvider>
+            <DataProvider>
+              <Suspense fallback={null}>
+                <App />
+              </Suspense>
+            </DataProvider>
+          </ToastProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </PreferencesProvider>
   </StrictMode>,
 );

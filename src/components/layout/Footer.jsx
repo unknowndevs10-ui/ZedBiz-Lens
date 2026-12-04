@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import Logo from '../common/Logo';
+import { config } from '../../config';
 
 const LINKS = [
   { to: '/app/dashboard', label: 'Dashboard' },
@@ -12,7 +13,9 @@ export default function Footer({ compact = false }) {
   if (compact) {
     return (
       <footer className="mt-12 border-t border-line pt-5 text-xs text-ink-muted">
-        <p>ZedBiz Lens demo build. All data is synthetic. Tax figures are illustrative and pending Finance team approval.</p>
+        <p>{config.useMockData
+          ? 'ZedBiz Lens demo build. Business data is synthetic; tax figures are illustrative and pending Finance review.'
+          : 'Innovation challenge build. Business records are user-provided; tax figures are illustrative and pending Finance review.'}</p>
       </footer>
     );
   }
@@ -36,7 +39,9 @@ export default function Footer({ compact = false }) {
         <div className="md:col-span-4">
           <h2 className="text-sm font-bold">About this build</h2>
           <p className="mt-3 text-sm text-ink-muted">
-            Demo version for the Zamtel–ZRA 2026 Innovation Challenge. All business data is synthetic. Tax figures are illustrative placeholders pending Finance team approval and are not tax advice.
+            {config.useMockData
+              ? 'Demo version for the Zamtel–ZRA 2026 Innovation Challenge. Business data is synthetic. Tax figures are illustrative placeholders pending Finance review and are not tax advice.'
+              : 'Prototype for the Zamtel–ZRA 2026 Innovation Challenge. Business records are user-provided; tax figures are illustrative placeholders pending Finance review. ZedBiz does not connect to ZRA or Zamtel systems.'}
           </p>
         </div>
       </div>
@@ -44,3 +49,4 @@ export default function Footer({ compact = false }) {
     </footer>
   );
 }
+

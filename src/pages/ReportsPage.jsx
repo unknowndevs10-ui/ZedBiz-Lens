@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FileBarChart, Landmark } from 'lucide-react';
 import PeriodFilter from '../components/common/PeriodFilter';
 import ReportCard from '../components/reports/ReportCard';
 import { useData } from '../context/DataContext';
+import { useAuth } from '../context/AuthContext';
 import { useAsync } from '../hooks/useAsync';
 import { insightsService } from '../services/insightsService';
 import { downloadFinancialReport, downloadTaxReport } from '../services/reportService';
@@ -18,10 +19,12 @@ function PreviewRow({ label, value, strong = false }) {
 }
 
 export default function ReportsPage() {
-  const { businessId, business, version } = useData();
+  const { businessId, business, transactions, version } = useData();
+  const { profile } = useAuth();
+  const confirmed = useMemo(() => transactions.filter((entry) => entry.status === 'confirmed'), [transactions]);
   const [period, setPeriod] = useState('30d');
-  const financial = useAsync(() => insightsService.getDashboard({ businessId, period }), [businessId, period, version]);
-  const tax = useAsync(() => insightsService.getTaxPosition({ businessId }), [businessId, version]);
+  const financial = useAsync(() => insightsService.getDashboard({ businessId, period, confirmed }), [businessId, period, version, confirmed]);
+  const tax = useAsync(() => insightsService.getTaxPosition({ businessId, confirmed, profile: { ...(business?.profile || {}), ...(profile || {}) } }), [businessId, version, profile]);
 
   const fin = financial.data;
   const taxData = tax.data;
@@ -42,7 +45,7 @@ export default function ReportsPage() {
           periodControl={<PeriodFilter value={period} onChange={setPeriod} label="Report period" />}
           previewLoading={financial.loading && !fin}
           previewError={financial.error?.message}
-          onDownload={() => downloadFinancialReport({ businessId, period })}
+          onDownload={() => downloadFinancialReport({ businessId, period, business, dashboard: fin })}
         >
           {fin && (
             <dl>
@@ -63,14 +66,14 @@ export default function ReportsPage() {
           periodLabel={taxData ? `Last ${taxData.basis.days} days (${formatDate(taxData.basis.start)} to ${formatDate(taxData.basis.end)})` : 'Loading'}
           previewLoading={tax.loading && !taxData}
           previewError={tax.error?.message}
-          onDownload={() => downloadTaxReport({ businessId })}
+          onDownload={() => downloadTaxReport({ businessId, business, tax: taxData })}
         >
           {taxData && (
             <dl>
               <PreviewRow label="Turnover in period" value={formatKwacha(taxData.turnover.period)} />
               <PreviewRow label="Projected annual turnover" value={formatKwacha(taxData.turnover.annualised)} />
-              <PreviewRow label="Progress to placeholder threshold" value={formatPercent(taxData.vat.percent, 0)} strong />
-              <PreviewRow label="Turnover tax estimate" value={`${formatKwacha(taxData.turnoverEstimate.low)} – ${formatKwacha(taxData.turnoverEstimate.high)}`} />
+              <PreviewRow label="Progress to VAT threshold" value={formatPercent(taxData.vat.percent, 0)} strong />
+              <PreviewRow label="Turnover tax scenarios" value={taxData.turnoverEstimate.low == null ? 'Complete tax profile to check' : `${formatKwacha(taxData.turnoverEstimate.excessOnly)} / ${formatKwacha(taxData.turnoverEstimate.totalTurnover)}`} />
             </dl>
           )}
         </ReportCard>

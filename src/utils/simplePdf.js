@@ -1,6 +1,4 @@
-// Tiny dependency-free PDF writer (Helvetica, ASCII text, A4). It exists so the DEMO
-// report download produces a real file without adding a PDF library.
-// Dev B's generators replace this - see services/reportService.js.
+// Tiny dependency-free PDF writer (Helvetica, ASCII text, A4) for browser report briefs.
 const PAGE_W = 595;
 const PAGE_H = 842;
 const MARGIN = 56;

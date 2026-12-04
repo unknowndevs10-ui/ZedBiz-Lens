@@ -8,7 +8,7 @@ function Tab({ item, pendingCount }) {
   return (
     <NavLink
       to={to}
-      className={({ isActive }) => `relative flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-semibold focus-ring ${isActive ? 'text-brand-700' : 'text-ink-muted'}`}
+      className={({ isActive }) => `relative flex min-h-12 h-full flex-col items-center justify-center gap-0.5 text-[11px] font-semibold focus-ring ${isActive ? 'text-brand-700' : 'text-ink-muted'}`}
     >
       <span className="relative">
         <Icon className="h-5 w-5" aria-hidden="true" />
@@ -23,10 +23,10 @@ function Tab({ item, pendingCount }) {
 
 export default function MobileNav({ onAddEntry }) {
   const { pendingCount } = useData();
-  const [dashboard, transactions, tax, reports] = NAV_ITEMS;
+  const [dashboard, transactions, stock, tax, reports] = NAV_ITEMS;
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
-      <div className="grid h-16 grid-cols-5">
+      <div className="mx-auto grid h-16 max-w-xl grid-cols-6">
         <Tab item={dashboard} pendingCount={pendingCount} />
         <Tab item={transactions} pendingCount={pendingCount} />
         <div className="flex items-center justify-center">
@@ -34,6 +34,7 @@ export default function MobileNav({ onAddEntry }) {
             <Plus className="h-6 w-6" aria-hidden="true" />
           </button>
         </div>
+        <Tab item={stock} pendingCount={pendingCount} />
         <Tab item={tax} pendingCount={pendingCount} />
         <Tab item={reports} pendingCount={pendingCount} />
       </div>

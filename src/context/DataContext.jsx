@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { transactionService } from '../services/transactionService';
+import { config } from '../config';
+import { useAuth } from './AuthContext';
 
 const DataContext = createContext(null);
 const BUSINESS_KEY = 'zedbiz-lens:active-business';
@@ -17,6 +19,7 @@ function readStoredBusiness() {
  * confirmed figure could have changed, so dashboards and tax views refetch.
  */
 export function DataProvider({ children }) {
+  const { user } = useAuth();
   const [businesses, setBusinesses] = useState([]);
   const [businessId, setBusinessIdState] = useState(() => readStoredBusiness() || 'retail');
   const [transactions, setTransactions] = useState([]);
@@ -26,10 +29,20 @@ export function DataProvider({ children }) {
   const requestRef = useRef(0);
 
   const load = useCallback(async () => {
+    if (!config.useMockData && !user?.id) {
+      setBusinesses([]);
+      setTransactions([]);
+      setStatus('ready');
+      return;
+    }
     const request = ++requestRef.current;
     setStatus('loading');
     setError(null);
     try {
+      if (!config.useMockData && typeof navigator !== 'undefined' && navigator.onLine) {
+        // A failed sync must not prevent the user from seeing current records.
+        await transactionService.syncQueued(user?.id).catch(() => ({ synced: 0 }));
+      }
       const [list, businessList] = await Promise.all([transactionService.list(businessId), transactionService.listBusinesses()]);
       if (request !== requestRef.current) return;
       setBusinesses(businessList);
@@ -44,11 +57,25 @@ export function DataProvider({ children }) {
       setError(err);
       setStatus('error');
     }
-  }, [businessId]);
+  }, [businessId, user?.id]);
+
+  useEffect(() => {
+    if (!config.useMockData && user?.id) {
+      setBusinessIdState(user.id);
+      try { localStorage.setItem(BUSINESS_KEY, user.id); } catch { /* ignore storage restrictions */ }
+    }
+  }, [user?.id]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (config.useMockData || !user?.id) return undefined;
+    const syncWhenOnline = () => { if (navigator.onLine) load(); };
+    window.addEventListener('online', syncWhenOnline);
+    return () => window.removeEventListener('online', syncWhenOnline);
+  }, [load, user?.id]);
 
   const setBusinessId = useCallback((id) => {
     try {
@@ -63,8 +90,8 @@ export function DataProvider({ children }) {
   const replaceOne = useCallback((tx) => setTransactions((list) => list.map((t) => (t.id === tx.id ? tx : t))), []);
 
   const submitEntry = useCallback(
-    async (text) => {
-      const result = await transactionService.submitEntry({ businessId, text });
+    async (text, { sourceType = 'text', sourceDate, receiptData } = {}) => {
+      const result = await transactionService.submitEntry({ businessId, text, sourceType, sourceDate, receiptData });
       setTransactions((list) => [...result.transactions, ...list]);
       return result;
     },
@@ -126,6 +153,7 @@ export function DataProvider({ children }) {
 
   const value = useMemo(() => {
     const pendingCount = transactions.filter((t) => t.status === 'pending').length;
+    const pendingSyncCount = transactions.filter((t) => t.localOnly).length;
     return {
       businesses,
       business: businesses.find((b) => b.id === businessId) || null,
@@ -133,6 +161,7 @@ export function DataProvider({ children }) {
       setBusinessId,
       transactions,
       pendingCount,
+      pendingSyncCount,
       status,
       error,
       version,
@@ -155,3 +184,4 @@ export function useData() {
   if (!ctx) throw new Error('useData must be used inside <DataProvider>');
   return ctx;
 }
+
